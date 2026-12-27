@@ -80,9 +80,10 @@ pinned commits: the directory above this one, or `TIKUOS_ROOT`.
 
 ## Publishing
 
-The site goes to the host when its owner asks, each time.  This repository
-holds no credentials.  After an upload, `make live` compares the host with
-`_site/`.
+Pushing to `main` runs `.github/workflows/pages.yml`, which builds `_site/`
+with `tools/build.py` and deploys it to GitHub Pages for `tiku-os.org`
+(`static/CNAME`). This repository holds no credentials. After a deploy,
+`make live` compares `https://tiku-os.org` with `_site/`.
 
 ## Commits
 
