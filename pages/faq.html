@@ -1,96 +1,81 @@
 <!--
-title: Questions &amp; FAQ
-description: Answers to common questions about TikuOS, how it compares to other embedded OSes, AI agent safety, hardware support, and contributing.
+title: FAQ
+description: Frequently asked questions about TikuOS, hardware support, BASIC, MCP safety, TikuSurface, POSIX, and contributing.
 menu: faq
 -->
     <section>
-      <h2>Frequently Asked Questions</h2>
-      <p>Answers to the questions engineers, researchers, and makers ask most often about TikuOS, its design choices, hardware support, and community.</p>
-    </section>
-
-    <section>
-      <h2>General &amp; Design</h2>
+      <h2>General</h2>
 
       <div class="faq-item">
         <p class="faq-q">What is TikuOS?</p>
-        <p class="faq-a">TikuOS is an open-source operating system built for microwatt computers and low-power embedded devices &mdash; hardware expected to run for years on a coin cell battery or indefinitely on harvested energy.</p>
+        <p class="faq-a">TikuOS is an open-source operating system for microwatt computers &mdash; devices designed to run for years on a coin cell or indefinitely on harvested energy.</p>
       </div>
 
       <div class="faq-item">
         <p class="faq-q">What does "Tiku" mean?</p>
-        <p class="faq-a">Tiku comes from a word meaning "small" or "tiny", reflecting our goal of embedding durable, programmable computing into everyday physical objects.</p>
+        <p class="faq-a">Tiku comes from a word meaning "small" or "tiny", reflecting the goal of embedding durable computing into everyday physical objects.</p>
       </div>
 
       <div class="faq-item">
-        <p class="faq-q">How does TikuOS compare to FreeRTOS, Zephyr, RIOT, or Contiki-NG?</p>
-        <p class="faq-a">TikuOS shares Contiki's stackless protothread execution model for the cooperative kernel, then pairs it with optional preemptive worker threads (including dual-core execution on ESP32-P4 and S31). Unlike FreeRTOS or Zephyr, TikuOS is organized around a Unix-style virtual filesystem (<code>/sys</code>, <code>/dev</code>, <code>/proc</code>, <code>/data</code>) where hardware and OS policy are live files, forbids dynamic heap allocation in the kernel, treats non-volatile memory (FRAM, MRAM, RRAM) as first-class durable state with hardware write protection, includes an on-device BASIC interpreter, and exposes a native Model Context Protocol server for AI agents.</p>
+        <p class="faq-q">How does TikuOS differ from FreeRTOS, Zephyr, RIOT, or Contiki-NG?</p>
+        <p class="faq-a">TikuOS pairs stackless cooperative protothreads with optional preemptive worker threads (including dual-core execution on ESP32-P4 and S31). Everything on the platform is represented as files under <code>/sys</code>, <code>/dev</code>, <code>/proc</code>, and <code>/data</code>, the kernel forbids dynamic heap allocation, non-volatile memory (FRAM, MRAM, RRAM) is a first-class protected tier, and BASIC and an MCP server run natively on the platform.</p>
       </div>
 
       <div class="faq-item">
-        <p class="faq-q">Why include a BASIC interpreter on a microcontroller?</p>
-        <p class="faq-a">Compiling and flashing C firmware is slow when you are testing a sensor, wiring a board, or iterating on automation logic in the field. Tiku BASIC lets you type programs directly over serial, inspect pins and VFS nodes, fetch JSON over HTTPS or MQTT, and save scripts to <code>/data</code> without leaving the board. See the <a href="guide/index.html">BASIC Guide</a> for examples.</p>
+        <p class="faq-q">Why include BASIC on a microcontroller?</p>
+        <p class="faq-a">Recompiling and flashing C firmware slows down prototyping and field adjustments. With <a href="guide/index.html">BASIC</a>, you can write, edit, and debug programs directly over serial or run saved <code>.bas</code> files without flashing a new binary &mdash; and AI agents can load and run BASIC programs over MCP.</p>
       </div>
 
       <div class="faq-item">
-        <p class="faq-q">Is it safe to let an AI agent interact with real hardware over MCP?</p>
-        <p class="faq-a">Yes, because destructive and system-altering operations require explicit owner confirmation on the board. While an agent can freely read sensors, inspect <code>/sys</code> and <code>/proc</code>, or run unprivileged commands, any request to reboot the board, power peripherals down, change sleep modes, alter CPU frequency, or rewrite the memory layout pauses for your approval via MCP elicitation or a time-limited six-digit consent code. Read <a href="agents.html">AI Agents &amp; MCP</a> for the complete safety model.</p>
+        <p class="faq-q">Is it safe to let an AI agent control hardware over MCP?</p>
+        <p class="faq-a">Yes. Agents can inspect files, read sensors, and run unprivileged commands, while system-altering operations (reboots, sleep policy, power off, CPU clock, and memory layout changes) pause for explicit owner confirmation via MCP elicitation or a time-limited six-digit consent code. See <a href="agents.html">MCP</a> for details.</p>
       </div>
 
       <div class="faq-item">
         <p class="faq-q">What is TikuSurface?</p>
-        <p class="faq-a"><a href="ecosystem.html#tikusurface">TikuSurface</a> is a local graphical desktop environment built on top of TikuOS for touch-panel boards such as the ESP32-P4X-Function-EV-Board, ESP32-S31-Korvo-1, and Renesas EK-RA8P1. It provides overlapping windows, interactive widgets, and loadable <code>.tsp</code> applications written against TikuOS's POSIX and kernel layers.</p>
+        <p class="faq-a"><a href="ecosystem.html#tikusurface">TikuSurface</a> is a local graphical desktop running directly on touch-panel TikuOS platforms (ESP32-P4X, ESP32-S31-Korvo-1, and Renesas EK-RA8P1), with overlapping windows, desktop widgets, and loadable <code>.tsp</code> apps.</p>
       </div>
 
       <div class="faq-item">
-        <p class="faq-q">Can I compile existing C or POSIX code on TikuOS?</p>
-        <p class="faq-a">Yes. TikuOS includes a <a href="api-posix.html">POSIX compatibility layer</a> (<code>compat/posix/</code>) backed by the kernel VFS, durable stores, monotonic and wall clocks, and worker threads. Programs that need <code>malloc</code> can opt into an application-owned heap (<code>TIKU_POSIX_HEAP=1</code>) carved from kernel-managed memory while keeping the OS kernel completely heap-free.</p>
+        <p class="faq-q">Can I port existing C or POSIX code to TikuOS?</p>
+        <p class="faq-a">Yes. TikuOS provides a <a href="api-posix.html">POSIX compatibility library</a> backed by the kernel VFS, durable file store, clocks, and worker threads. Applications that need <code>malloc</code> can enable an application-owned heap (<code>TIKU_POSIX_HEAP=1</code>) while keeping the kernel heap-free.</p>
       </div>
 
       <div class="faq-item">
-        <p class="faq-q">What license is TikuOS released under?</p>
-        <p class="faq-a">TikuOS is open source under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>.</p>
+        <p class="faq-q">What license is TikuOS under?</p>
+        <p class="faq-a"><a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>.</p>
       </div>
     </section>
 
     <section>
-      <h2>Hardware &amp; Choosing a Board</h2>
+      <h2>Hardware</h2>
 
       <div class="faq-item">
-        <p class="faq-q">What hardware does TikuOS support?</p>
-        <p class="faq-a">TikuOS {{version}} runs on {{boards_count}} boards across {{families_count}} chip families, from 16-bit MSP430 FRAM LaunchPads to 32-bit Cortex-M and dual-core RISC-V ESP32 boards. See the complete list with build targets on the <a href="support-platforms.html">Boards</a> page.</p>
+        <p class="faq-q">Which platforms are supported?</p>
+        <p class="faq-a">TikuOS {{version}} supports {{boards_count}} platforms across {{families_count}} chip families. See <a href="support-platforms.html">Boards</a> for the full list and build targets.</p>
       </div>
 
       <div class="faq-item">
-        <p class="faq-q">Which board should I pick to get started?</p>
-        <p class="faq-a">For ultra-low-power sensing with RRAM, Bluetooth, 802.15.4, and BASIC, start with the <strong>Nordic nRF54L15 DK</strong> (it includes an on-board J-Link debugger). For Wi-Fi and USB development, pick the <strong>Raspberry Pi Pico 2 W</strong> or <strong>ESP32-C5-DevKitC-1</strong>. If you want to try the <a href="ecosystem.html#tikusurface">TikuSurface</a> touch desktop, choose the <strong>ESP32-P4X-Function-EV-Board</strong> or <strong>ESP32-S31-Korvo-1</strong>.</p>
-      </div>
-
-      <div class="faq-item">
-        <p class="faq-q">What wireless protocols does TikuOS support?</p>
-        <p class="faq-a">Wi-Fi and Bluetooth run on the ESP32 family, Bluetooth and 802.15.4 run on Nordic nRF54L boards, and Wi-Fi runs on the Raspberry Pi Pico 2 W. The companion <code>tikukits</code> library provides IPv4 (TCP and UDP), TLS 1.3 and 1.2, MQTT 3.1.1, CoAP, and HTTPS.</p>
+        <p class="faq-q">Which board should I start with?</p>
+        <p class="faq-a">Start with the <strong>Nordic nRF54L15 DK</strong> for microwatt sensing, RRAM, Bluetooth, 802.15.4, and BASIC; the <strong>Raspberry Pi Pico 2 W</strong> or <strong>ESP32-C5-DevKitC-1</strong> for Wi-Fi over USB; or the <strong>ESP32-P4X-Function-EV-Board</strong> / <strong>ESP32-S31-Korvo-1</strong> for <a href="ecosystem.html#tikusurface">TikuSurface</a>.</p>
       </div>
 
       <div class="faq-item">
         <p class="faq-q">Can TikuOS run on battery-free devices?</p>
-        <p class="faq-a">Yes. TikuOS is built for energy-harvesting devices powered by solar, RF, thermal, or mechanical sources, combining byte-addressable non-volatile memory (FRAM, MRAM, RRAM), power-cut-safe persist rings, and resumable BASIC execution so devices survive frequent power interruptions.</p>
+        <p class="faq-a">Yes. TikuOS supports non-volatile memory (FRAM, MRAM, RRAM), wear-aware persist rings, and resumable BASIC checkpoints so platforms powered by harvested energy survive power loss.</p>
       </div>
     </section>
 
     <section>
-      <h2>Documentation &amp; Community</h2>
-
-      <div class="faq-item">
-        <p class="faq-q">Where should I start reading?</p>
-        <p class="faq-a">Begin with <a href="getting-started.html">Getting Started</a> to build and flash your first image, then explore the <a href="shell.html">Shell &amp; Filesystem</a>, the <a href="guide/index.html">BASIC Guide</a>, <a href="architecture.html">Architecture</a>, and the <a href="api.html">API Reference</a>. Inside the repository, each subsystem directory also includes an <code>AGENTS.md</code> explaining its internal contracts.</p>
-      </div>
+      <h2>Community</h2>
 
       <div class="faq-item">
         <p class="faq-q">How can I contribute or report a bug?</p>
-        <p class="faq-a">We welcome contributions of all kinds &mdash; bug reports, documentation improvements, drivers, and new board ports. Browse the repositories under <a href="https://github.com/tikuos">github.com/tikuos</a>, open an issue in the <a href="https://github.com/tikuos/tikuOS/issues">issue tracker</a>, or email <a href="mailto:ambuj@tiku-os.org">ambuj@tiku-os.org</a>.</p>
+        <p class="faq-a">Open an issue or pull request on <a href="https://github.com/tikuos/tikuOS">GitHub</a>.</p>
       </div>
 
       <div class="faq-item">
         <p class="faq-q">Who maintains TikuOS?</p>
-        <p class="faq-a">TikuOS is led by <a href="https://ambuj.se/">Professor Ambuj Varshney</a> and the WEISER Research Group, drawing on more than a decade of research in low-power embedded systems and wireless computing.</p>
+        <p class="faq-a">TikuOS is maintained by <a href="https://ambuj.se/">Prof. Ambuj Varshney</a> and contributors.</p>
       </div>
     </section>

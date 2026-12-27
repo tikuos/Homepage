@@ -1,32 +1,29 @@
 <!--
 title: Releases
-description: Every TikuOS release with highlights, upgrade notes, known issues, and links to GitHub release archives.
+description: TikuOS release history, upgrade notes, known issues, and links to GitHub release archives.
 menu: releases
 -->
 <section>
-  <h2>Release History</h2>
-  <p>TikuOS has shipped {{releases_count}} public releases. Each entry below summarizes the major additions and links to the full release notes and source archives on GitHub.</p>
+  <h2>Releases</h2>
+  <p class="lead">TikuOS has shipped {{releases_count}} releases. Each entry below summarizes the changes and links to its GitHub release archive.</p>
 {{releases}}
 </section>
 
 <section>
-  <h2>Upgrading to TikuOS {{version}}</h2>
-  <p>Check these breaking changes and setup steps before updating an existing project to release {{version}}:</p>
+  <h2>Before upgrading to {{version}}</h2>
   <ul>
-    <li><strong>MSP430 target change:</strong> The MSP430FR6989 LaunchPad is no longer built because the default firmware outgrew its 2 KB of SRAM and 128 KB of FRAM. Use the MSP430FR5994 LaunchPad instead.</li>
-    <li><strong>BASIC requires a 32-bit board:</strong> On-device BASIC is no longer built for the 16-bit MSP430 target.</li>
-    <li><strong>Directory reorganization:</strong> The shell, BASIC interpreter, and system services moved out of <code>kernel/</code> into top-level <code>shell/</code>, <code>basic/</code>, and <code>services/</code> directories. Update include paths in out-of-tree application code accordingly.</li>
-    <li><strong>RA8P1 boot record:</strong> On Renesas EK-RA8P1 boards, the boot record initializes empty once on the first boot after upgrading.</li>
-    <li><strong>Port-specific tools:</strong> ESP32-S31 builds require downloading the chip's ROM address maps once after cloning (<code>python3 drivers/wifi/esp/s31/fetch.py</code>). STM32N6 images require ST's image signing tool.</li>
+    <li><strong>MSP430:</strong> MSP430FR6989 is no longer built; use MSP430FR5994 instead. BASIC now requires a 32-bit platform.</li>
+    <li><strong>Directory layout:</strong> The shell, BASIC, and services moved out of <code>kernel/</code> into top-level <code>shell/</code>, <code>basic/</code>, and <code>services/</code> directories; update include paths in external code.</li>
+    <li><strong>RA8P1:</strong> The boot record starts empty once on the first boot after updating.</li>
+    <li><strong>Platform tools:</strong> ESP32-S31 builds need <code>python3 drivers/wifi/esp/s31/fetch.py</code> once after cloning; STM32N6 images need ST's signing tool.</li>
   </ul>
 </section>
 
 <section>
-  <h2>Known Issues in {{version}}</h2>
-  <p>We publish known power-cut edge cases openly so you can plan storage durability accurately for your hardware:</p>
+  <h2>Known issues</h2>
   <ul>
-    <li><strong>Flash-backed targets (RP2350, STM32N6, ESP32-C5, C61, and P4):</strong> A power loss during a directory block erase can lose up to 128 file names or the contents of <code>/data</code>.</li>
-    <li><strong>RRAM and MRAM targets (nRF54L, Ambiq Apollo, and RA8P1):</strong> A power loss while replacing a file when the directory table is full can lose that file.</li>
-    <li><strong>nRF54L and RA8P1 small cells:</strong> A power loss while updating a persistent setting of up to 4 bytes can leave an inconsistent value (<a href="https://github.com/tikuos/tikuOS/issues/120">issue #120</a>). Use a persist ring (<code>TIKU_PERSIST_RING</code>) for critical values that change frequently.</li>
+    <li><strong>RP2350, STM32N6, ESP32-C5, C61, and P4:</strong> A power cut during a directory block erase can lose up to 128 file names or <code>/data</code>.</li>
+    <li><strong>nRF54L, Apollo, and RA8P1:</strong> A power cut while replacing a file when the directory is full can lose that file.</li>
+    <li><strong>nRF54L and RA8P1:</strong> A power cut while saving a setting of up to 4 bytes can leave an inconsistent value (<a href="https://github.com/tikuos/tikuOS/issues/120">issue #120</a>); use <code>TIKU_PERSIST_RING</code> for values that change frequently.</li>
   </ul>
 </section>

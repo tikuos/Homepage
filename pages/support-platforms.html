@@ -1,56 +1,52 @@
 <!--
 title: Boards
-description: All 18 boards supported by TikuOS, with MCU build targets, RAM, non-volatile memory, wireless radios, and port documentation.
+description: All 18 platforms supported by TikuOS, with MCU build targets, RAM, non-volatile memory, wireless support, and port documentation.
 menu: support-platforms
 -->
 <section>
-  <h2>Supported Boards</h2>
-  <p>TikuOS {{version}} runs on {{boards_count}} boards across {{families_count}} chip families, from 16-bit FRAM microcontrollers to 32-bit Cortex-M and dual-core RISC-V systems with touchscreens. Pass the build target shown below to <code>make</code> or <code>make flash</code> — see <a href="getting-started.html">Getting Started</a> for full toolchain setup.</p>
+  <h2>Boards</h2>
+  <p class="lead">TikuOS {{version}} supports {{boards_count}} platforms across {{families_count}} chip families, from 16-bit FRAM microcontrollers to 32-bit Cortex-M and dual-core RISC-V systems. Pass the listed build target to <code>make</code> or <code>make flash</code>.</p>
 {{boards_table}}
 </section>
 
 <section>
-  <h2>Which Board Should I Start With?</h2>
+  <h2>Choosing a board</h2>
   <ul>
-    <li><strong>Microwatt sensing, RRAM, Bluetooth &amp; 802.15.4:</strong> Start with the <strong>Nordic nRF54L15 DK</strong> (<code>MCU=nrf54l15</code>). It ships with an integrated J-Link debugger, byte-addressable RRAM, BASIC, worker threads, and low-power radios out of the box.</li>
-    <li><strong>Wi-Fi &amp; USB development:</strong> Pick the <strong>Raspberry Pi Pico 2 W</strong> (<code>MCU=rp2350</code>) or the <strong>ESP32-C5-DevKitC-1</strong> (<code>MCU=esp32c5</code>). Both build and flash over a single USB cable and run the shell, BASIC, TLS, HTTP, and MQTT.</li>
-    <li><strong>TikuSurface graphical desktop:</strong> Choose the <strong>ESP32-P4X-Function-EV-Board</strong> or <strong>ESP32-S31-Korvo-1</strong> for dual-core RISC-V execution, PSRAM, and local touch display support.</li>
-    <li><strong>Ultra-low-power 16-bit FRAM:</strong> Pick the <strong>TI MSP430 FR5994 LaunchPad</strong> (<code>MCU=msp430fr5994</code>) to explore TikuOS's cooperative kernel, durable FRAM store, and in-place database in 8 KB of SRAM.</li>
+    <li><strong>Microwatt sensing &amp; RRAM:</strong> <strong>Nordic nRF54L15 DK</strong> (<code>MCU=nrf54l15</code>) — integrated J-Link, RRAM, Bluetooth, 802.15.4, BASIC, and worker threads.</li>
+    <li><strong>Wi-Fi &amp; USB:</strong> <strong>Raspberry Pi Pico 2 W</strong> (<code>MCU=rp2350</code>) or <strong>ESP32-C5-DevKitC-1</strong> (<code>MCU=esp32c5</code>) — single-cable USB flashing with TLS, HTTP, MQTT, and BASIC.</li>
+    <li><strong>Graphical desktop:</strong> <strong>ESP32-P4X-Function-EV-Board</strong> or <strong>ESP32-S31-Korvo-1</strong> — dual-core RISC-V, PSRAM, and touch panel support for <a href="ecosystem.html#tikusurface">TikuSurface</a>.</li>
+    <li><strong>16-bit FRAM:</strong> <strong>TI MSP430 FR5994 LaunchPad</strong> (<code>MCU=msp430fr5994</code>) — cooperative kernel, shell, durable FRAM store, and in-place database in 8 KB of SRAM.</li>
   </ul>
 </section>
 
 <section>
-  <h2>Wireless Radios &amp; Networking</h2>
-  <p>Native radio drivers live in the companion <a href="https://github.com/tikuos/drivers">drivers</a> submodule and pair with the IPv4, TLS 1.3/1.2, MQTT 3.1.1, and HTTPS stacks in <a href="https://github.com/tikuos/tikukits">tikukits</a>:</p>
+  <h2>Wireless</h2>
   <ul>
-    <li><strong>Wi-Fi:</strong> Raspberry Pi Pico 2 W (CYW43439), ESP32-C5 (dual-band Wi-Fi 6), ESP32-C61 (Wi-Fi 6), and ESP32-S31.</li>
-    <li><strong>Bluetooth Low Energy:</strong> Nordic nRF54L family, Ambiq Apollo510 Blue (EM9305), and ESP32-C5, C61, and S31.</li>
-    <li><strong>IEEE 802.15.4:</strong> Nordic nRF54L family and ESP32-C5.</li>
+    <li><strong>Wi-Fi:</strong> Raspberry Pi Pico 2 W (CYW43439), ESP32-C5, ESP32-C61, and ESP32-S31.</li>
+    <li><strong>Bluetooth:</strong> Nordic nRF54L, Ambiq Apollo510 Blue (EM9305), and ESP32-C5, C61, and S31.</li>
+    <li><strong>802.15.4:</strong> Nordic nRF54L and ESP32-C5.</li>
   </ul>
 </section>
 
 <section>
-  <h2>Port Notes &amp; Platform Requirements</h2>
+  <h2>Platform notes</h2>
   <ul>
-    <li><strong>ESP32-S31 ROM maps:</strong> ESP32-S31 images link against the chip's ROM address maps, which are fetched once after cloning with <code>python3 drivers/wifi/esp/s31/fetch.py</code>.</li>
-    <li><strong>STM32N6 signing:</strong> Flashing an STM32N6 image requires ST's image signing tool.</li>
-    <li><strong>FireBeetle 2 ESP32-P4 companion C6:</strong> The attached ESP32-C6 also runs TikuOS's native resident kernel in a 64 KiB SRAM arena, exchanging messages and streamed objects with the P4 over SDIO.</li>
-    <li><strong>ESP32-P4X touch panel:</strong> Runs the panel diagnostic and <a href="ecosystem.html#tikusurface">TikuSurface</a> desktop builds.</li>
-    <li><strong>Feature limits by chip:</strong> The 16-bit MSP430 does not include BASIC or worker threads; the STM32N6 does not include worker threads. Byte-addressable NVM database tables (<code>TIKU_DB_ENABLE=1</code>) target FRAM, MRAM, and RRAM boards (MSP430, Ambiq Apollo, Nordic nRF54L, and Renesas RA8P1).</li>
+    <li><strong>ESP32-S31:</strong> Fetch the chip's ROM address maps once after cloning: <code>python3 drivers/wifi/esp/s31/fetch.py</code>.</li>
+    <li><strong>STM32N6:</strong> Flashing requires ST's image signing tool.</li>
+    <li><strong>FireBeetle 2 ESP32-P4:</strong> The attached ESP32-C6 runs a native resident kernel in a 64 KiB SRAM arena, exchanging messages and streams with the P4 over SDIO.</li>
+    <li><strong>Feature boundaries:</strong> MSP430 does not include BASIC or worker threads; STM32N6 does not include worker threads. The in-place NVM database (<code>TIKU_DB_ENABLE=1</code>) targets byte-addressable FRAM, MRAM, and RRAM platforms.</li>
   </ul>
-  <h3>Port Directories &amp; Documentation</h3>
-  <p>Detailed build profiles, pinouts, and qualification notes live in the chip port directories on GitHub:</p>
+  <h3>Port documentation</h3>
   <ul>
-    <li>Espressif port guides: <a href="https://github.com/tikuos/tikuOS/blob/main/arch/esp32c5/README.md">ESP32-C5</a>, <a href="https://github.com/tikuos/tikuOS/blob/main/arch/esp32c6/README.md">ESP32-C6</a>, <a href="https://github.com/tikuos/tikuOS/blob/main/arch/esp32p4/README.md">ESP32-P4</a>, and <a href="https://github.com/tikuos/tikuOS/blob/main/arch/esp32s31/README.md">ESP32-S31</a>.</li>
-    <li>Port directories: <a href="https://github.com/tikuos/tikuOS/tree/main/arch/msp430">MSP430</a>, <a href="https://github.com/tikuos/tikuOS/tree/main/arch/ambiq">Ambiq Apollo</a>, <a href="https://github.com/tikuos/tikuOS/tree/main/arch/nordic">Nordic nRF54L</a>, <a href="https://github.com/tikuos/tikuOS/tree/main/arch/arm-rp2350">RP2350</a>, <a href="https://github.com/tikuos/tikuOS/tree/main/arch/ra8p1">Renesas RA8P1</a>, <a href="https://github.com/tikuos/tikuOS/tree/main/arch/stm32n6">STM32N6</a>, and <a href="https://github.com/tikuos/tikuOS/tree/main/arch/esp32c61">ESP32-C61</a>.</li>
+    <li>Espressif guides: <a href="https://github.com/tikuos/tikuOS/blob/main/arch/esp32c5/README.md">ESP32-C5</a>, <a href="https://github.com/tikuos/tikuOS/blob/main/arch/esp32c6/README.md">ESP32-C6</a>, <a href="https://github.com/tikuos/tikuOS/blob/main/arch/esp32p4/README.md">ESP32-P4</a>, <a href="https://github.com/tikuos/tikuOS/blob/main/arch/esp32s31/README.md">ESP32-S31</a>.</li>
+    <li>Port directories: <a href="https://github.com/tikuos/tikuOS/tree/main/arch/msp430">MSP430</a>, <a href="https://github.com/tikuos/tikuOS/tree/main/arch/ambiq">Ambiq Apollo</a>, <a href="https://github.com/tikuos/tikuOS/tree/main/arch/nordic">Nordic nRF54L</a>, <a href="https://github.com/tikuos/tikuOS/tree/main/arch/arm-rp2350">RP2350</a>, <a href="https://github.com/tikuos/tikuOS/tree/main/arch/ra8p1">Renesas RA8P1</a>, <a href="https://github.com/tikuos/tikuOS/tree/main/arch/stm32n6">STM32N6</a>, <a href="https://github.com/tikuos/tikuOS/tree/main/arch/esp32c61">ESP32-C61</a>.</li>
   </ul>
 </section>
 
 <section>
-  <h2>Retired Boards</h2>
-  <p>Two older MSP430 LaunchPads are no longer built by default, though their port source remains in the repository for reference:</p>
+  <h2>Retired boards</h2>
   <ul>
-    <li><strong>MSP430FR5969 LaunchPad:</strong> Retired in <a href="releases.html#v0.05">release 0.05</a> after the core system outgrew its 64 KB of FRAM.</li>
-    <li><strong>MSP430FR6989 LaunchPad:</strong> Retired in release {{version}} because the default firmware no longer fits in 2 KB of SRAM and 128 KB of FRAM. Use the MSP430FR5994 LaunchPad (8 KB SRAM, 256 KB FRAM) for MSP430 development.</li>
+    <li><strong>MSP430FR5969 LaunchPad:</strong> Retired in <a href="releases.html#v0.05">release 0.05</a> after the core outgrew its 64 KB of FRAM.</li>
+    <li><strong>MSP430FR6989 LaunchPad:</strong> Retired in release {{version}} (2 KB SRAM / 128 KB FRAM). Use the MSP430FR5994 LaunchPad instead.</li>
   </ul>
 </section>

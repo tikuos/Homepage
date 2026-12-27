@@ -1,15 +1,15 @@
 <!--
-title: API Reference
+title: API
 description: C kernel and platform API reference for TikuOS 0.06: processes, timers, VFS, memory, CPU, worker threads, file stores, NVM database, IPC, POSIX, and drivers.
 menu: api
 -->
     <section>
-      <h2>API Reference</h2>
-      <p>TikuOS exposes its C programming interface through a single entry header, <code>tiku.h</code>, organized by subsystem. Select any module below for data types, constants, function signatures, and usage notes matched to TikuOS {{version}}.</p>
+      <h2>API</h2>
+      <p class="lead">C programming interfaces for TikuOS {{version}}, accessed through <code>tiku.h</code> and optional subsystem headers.</p>
     </section>
 
     <section>
-      <h2>Core Kernel Modules</h2>
+      <h2>Core kernel</h2>
       <div class="api-card-grid">
         <a class="api-card api-card-process" href="api-process.html">
           <h3>Process &amp; Scheduler</h3>
@@ -18,66 +18,65 @@ menu: api
         </a>
         <a class="api-card api-card-timers" href="api-timers.html">
           <h3>Timers &amp; Clock</h3>
-          <p>Free-running 128 Hz system clock, event and callback software timers, and single-shot hardware timers.</p>
+          <p>128 Hz system clock, event and callback software timers, and single-shot hardware timers.</p>
           <span class="header-file">kernel/timers/</span>
         </a>
         <a class="api-card api-card-vfs" href="api-vfs.html">
           <h3>Virtual Filesystem</h3>
-          <p>Unified <code>/sys</code>, <code>/dev</code>, <code>/proc</code>, and <code>/data</code> namespace, node registration, dynamic mounts, and change watches.</p>
+          <p>Unified <code>/sys</code>, <code>/dev</code>, <code>/proc</code>, and <code>/data</code> tree, node registration, dynamic mounts, and change watches.</p>
           <span class="header-file">kernel/vfs/</span>
         </a>
         <a class="api-card api-card-memory" href="api-memory.html">
           <h3>Memory Management</h3>
-          <p>Heap-free arenas, fixed pools, tiered allocation, durable placement grades, persist cells and rings, and NVM write protection.</p>
+          <p>Heap-free arenas, fixed pools, tiered allocation, durable grades, persist rings, and NVM write protection.</p>
           <span class="header-file">kernel/memory/</span>
         </a>
         <a class="api-card api-card-cpu" href="api-cpu.html">
           <h3>CPU &amp; Watchdog</h3>
-          <p>Hardware watchdog control, VFS watchdog tuning, blocking delays, and the indexed board LED interface.</p>
+          <p>Hardware watchdog control, VFS watchdog nodes, blocking delays, and indexed board LEDs.</p>
           <span class="header-file">kernel/cpu/ · interfaces/led/</span>
         </a>
       </div>
     </section>
 
     <section>
-      <h2>Concurrency, Storage &amp; Platform Modules</h2>
+      <h2>Concurrency, storage, and platform</h2>
       <div class="api-card-grid">
         <a class="api-card api-card-threads" href="api-threads.html">
           <h3>Worker Threads</h3>
-          <p>Preemptive worker threads with cycle budgets, wait queues, recursive locks, kernel calls, and dual-core scheduling.</p>
+          <p>Preemptive workers with cycle budgets, wait queues, recursive locks, kernel calls, and dual-core scheduling.</p>
           <span class="header-file">kernel/threads/tiku_thread.h</span>
         </a>
         <a class="api-card api-card-fs" href="api-fs.html">
           <h3>File Stores &amp; FAT32</h3>
-          <p>Power-cut-safe <code>/data</code> file store (whole-file replace, streaming writes, rename, read leases) and read-only FAT32 volumes.</p>
+          <p>Power-safe <code>/data</code> file store (atomic replace, streaming writes, rename, leases) and read-only FAT32.</p>
           <span class="header-file">kernel/fs/tiku_tfs.h · tiku_fat.h</span>
         </a>
         <a class="api-card api-card-db" href="api-db.html">
           <h3>NVM Database</h3>
-          <p>In-place fixed-record tables on FRAM, MRAM, and RRAM with wear-aware capacity checks, transactions, cursors, and aggregates.</p>
+          <p>In-place fixed-record tables on FRAM, MRAM, and RRAM with endurance checks, transactions, cursors, and aggregates.</p>
           <span class="header-file">kernel/db/tiku_db.h</span>
         </a>
         <a class="api-card api-card-ipc" href="api-ipc.html">
           <h3>IPC, Peers &amp; Mailbox</h3>
-          <p>Bounded endpoints, copied messages, zero-copy buffer loans, multi-processor peer lifecycle control, and shared FRAM mailboxes.</p>
+          <p>Bounded endpoints, copied messages, buffer loans, multi-processor peer control, and shared FRAM mailboxes.</p>
           <span class="header-file">kernel/ipc/ · interfaces/peer/ · services/mailbox/</span>
         </a>
         <a class="api-card api-card-posix" href="api-posix.html">
-          <h3>POSIX Compatibility</h3>
-          <p>Standard file, directory, store, clock, pthread, and opt-in application heap APIs backed by TikuOS kernel primitives.</p>
+          <h3>POSIX</h3>
+          <p>Standard file, directory, store, clock, pthread, and opt-in application heap APIs over kernel services.</p>
           <span class="header-file">compat/posix/tiku_posix.h</span>
         </a>
         <a class="api-card api-card-drivers" href="api-drivers.html">
           <h3>Driver Registry</h3>
-          <p>Static driver descriptor tables, boot-time initialization, per-slot status reporting, and automatic <code>/dev</code> VFS mounting.</p>
+          <p>Static driver descriptors, boot initialization, status reporting, and automatic <code>/dev</code> VFS mounting.</p>
           <span class="header-file">kernel/drivers/tiku_drv.h · tiku_drv_registry.h</span>
         </a>
       </div>
     </section>
 
     <section>
-      <h2>Single-Header Include</h2>
-      <p>Include <code>tiku.h</code> in your application source files to bring in the core kernel modules and target platform configuration:</p>
+      <h2>Header</h2>
+      <p>Include <code>tiku.h</code> in application code for the core kernel and target platform definitions:</p>
 <pre><code>#include "tiku.h"</code></pre>
-      <p>Subsystem-specific headers (such as <code>kernel/db/tiku_db.h</code> or <code>compat/posix/tiku_posix.h</code>) can be included directly when you enable those optional build flags.</p>
     </section>

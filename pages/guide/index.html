@@ -4,16 +4,16 @@ description: TikuOS BASIC Guide
 menu: guide
 accent: slate
 -->
-<p class="crumb"><a href="../index.html">TikuOS</a> / BASIC Guide</p>
+<p class="crumb"><a href="../index.html">TikuOS</a> / BASIC</p>
 <section>
-  <h2>Tiku BASIC Guide</h2>
-  <p class="lead">Tutorial and language reference for Tiku BASIC on TikuOS.</p>
+  <h2>BASIC</h2>
+  <p class="lead">Program TikuOS platforms directly at the serial prompt or from saved <code>.bas</code> files without recompiling and flashing a new binary.</p>
 </section>
 
 <section id="about">
-      <h2>About Tiku BASIC</h2>
-      <p>Tiku BASIC is the resident interpreter built into the TikuOS shell on 32-bit microcontrollers (<code>make TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1</code>). With agents writing C drivers and kernel subsystems, BASIC is the interactive language for programming a board directly at the console, from a <code>.bas</code> file in <code>/data</code>, or headlessly through the on-board MCP server—without recompiling or reflashing firmware.</p>
-      <p>Every working structure—line table, variables, arrays, control-flow stacks, string heap, and HTTP big buffers—lives inside one kernel arena drawn from the board's RAM tier with zero dynamic kernel heap. All numbers are 32-bit signed integers with native Q.3 fixed-point support (<code>1.5</code> stores as <code>1500</code>).</p>
+      <h2>Overview</h2>
+      <p>Tiku BASIC is a resident interpreter built into the shell on 32-bit platforms (<code>make TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1</code>). Write, edit, and debug programs live at the console, run files stored in <code>/data</code>, or let AI agents load and run BASIC jobs over MCP.</p>
+      <p>Every interpreter structure &mdash; line table, variables, arrays, control stacks, string heap, and HTTP buffers &mdash; lives inside one static kernel arena with zero kernel heap. Numbers are 32-bit signed integers with Q.3 fixed-point support (<code>1.5</code> stores as <code>1500</code>).</p>
     </section>
 
     <section id="chapters">

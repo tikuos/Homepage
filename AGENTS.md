@@ -58,14 +58,15 @@ pinned commits: the directory above this one, or `TIKUOS_ROOT`.
 - Prose follows TikuOS's `prose-style.md`; `make check` reads the banned
   words from the pinned tree.
 - **Editorial voice:** write for human engineers, researchers and makers
-  in warm, natural English. Address the reader directly ("you", "your
-  board") in guides and FAQ, and use "we" for TikuOS design choices.
-  Write complete sentences with real verbs — avoid clipped telegraphese
-  ("Boards has the table", "Each where built:"). Explain *why* a feature
-  matters in one sentence before listing flags or paths. Write "TikuOS" or
-  "the repository" instead of internal contributor jargon ("the tree",
-  "the pin"). Keep one consistent third-person present tense across API
-  reference tables ("Initializes...", "Returns...").
+  in concise, direct English. Prefer short single-concept headings and
+  labels (`MCP`, `BASIC`, `NVM`, `Shell`, `Origins`). Lead with capability
+  and user value rather than build flags or syscall checklists on overview
+  pages. Avoid duplicate navigation bars, trailing cross-promotion links
+  that repeat the sidebar, and overstated academic or marketing claims.
+  Refer to "the platform" or "microwatt computers" rather than repeating
+  "operating system" or "board", and avoid internal contributor jargon
+  ("the tree", "the pin"). Keep one consistent third-person present tense
+  across API reference tables ("Initializes...", "Returns...").
 - A page loads no file from another host: no fonts, scripts or counters.
 - A page rewritten for the pinned release leaves `legacy.txt`.
 - A new check comes with a test seen failing on the fault it guards.

@@ -1,71 +1,64 @@
 <!--
-title: AI Agents &amp; MCP
-description: Turn any TikuOS board into a Model Context Protocol server with TinyMCP, connect Claude Code or Codex over serial, and guard hardware with owner confirmations.
+title: MCP
+description: Native Model Context Protocol server support in TikuOS via TinyMCP, letting AI agents inspect, configure, and program platforms with owner consent.
 menu: agents
 accent: indigo
 -->
 <section>
-  <h2>AI Agents &amp; TinyMCP</h2>
-  <p>TikuOS is designed so AI agents can inspect, debug, and program physical boards through the exact same file namespace that humans use. When compiled with <code>TIKU_MCP_ENABLE=1</code>, a TikuOS board runs a native <a href="http://tinymcp.org">Model Context Protocol (MCP)</a> server directly on its console line — sharing the single USB or UART connection with your human shell session via framed packets.</p>
-  <p>Instead of scraping raw serial logs or writing fragile scripts, an MCP-capable assistant such as Claude Code or Codex discovers your board's files, sensors, prompts, and shell commands as structured MCP resources and tools.</p>
+  <h2>MCP</h2>
+  <p class="lead">TikuOS supports the <a href="http://tinymcp.org">Model Context Protocol (MCP)</a> natively, including in server mode. Built with <code>TIKU_MCP_ENABLE=1</code>, a platform serves MCP directly over its console line alongside your interactive shell, letting AI agents list files, read sensors, change configuration, and run BASIC programs.</p>
 </section>
 
 <section>
-  <h2><span class="step-number">1</span> Build a board with MCP enabled</h2>
-  <p>The protocol implementation lives in the companion <a href="https://github.com/weiserlab/tinymcp">tinymcp</a> repository, while the TikuOS binding lives in <code>services/tinymcp/</code>. Clone <code>tinymcp</code> into your TikuOS checkout and build with both the shell and MCP enabled:</p>
+  <h2><span class="step-number">1</span> Build with MCP</h2>
+  <p>The protocol library lives in <a href="https://github.com/weiserlab/tinymcp">tinymcp</a> and binds to TikuOS in <code>services/tinymcp/</code>. Clone it into your checkout and build with the shell and MCP enabled:</p>
 <pre><code>git clone https://github.com/weiserlab/tinymcp tinymcp
 make flash MCU=nrf54l15 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1 TIKU_MCP_ENABLE=1</code></pre>
-  <p>You can inspect the live MCP server status from the board's shell at any time using the <code>mcp</code> command or by reading nodes under <code>/sys/mcp</code>:</p>
+  <p>Inspect live MCP state from the shell with <code>mcp</code> or under <code>/sys/mcp</code>:</p>
 <pre><code>tikuOS:/&gt; mcp
 tikuOS:/&gt; ls /sys/mcp</code></pre>
 </section>
 
 <section>
-  <h2><span class="step-number">2</span> Connect an MCP client</h2>
-  <p>The host-side bridge <code>tinymcp/bridge/tinymcp.py</code> translates an MCP client's standard input/output into console frames on your board's serial port while passing ordinary boot banners and shell output through to stderr. Register the board with Claude Code or any other stdio MCP client:</p>
+  <h2><span class="step-number">2</span> Connect a client</h2>
+  <p>The Python bridge <code>tinymcp/bridge/tinymcp.py</code> connects any stdio MCP client (such as Claude Code or Codex) to the platform's serial port while forwarding boot banners and shell output to stderr:</p>
 <pre><code>claude mcp add nrf54l15 -- python3 tinymcp/bridge/tinymcp.py /dev/ttyACM0</code></pre>
-  <p>On macOS, substitute your board's <code>/dev/cu.usbmodem...</code> device path. Once registered, the board identifies itself using <code>/sys/device/name</code> (so renaming a board updates its MCP server name immediately) and reports its running <code>TIKU_VERSION</code>.</p>
-  <p>On networked boards, the shell's <code>mcp</code> command can also expose MCP over TCP or TLS (<code>mcp listen</code> / <code>mcp http &lt;port&gt;</code>) using keys stored under <code>/sys/mcp/tls</code>.</p>
+  <p>On macOS, pass your <code>/dev/cu.usbmodem...</code> device path. Each platform reports <code>/sys/device/name</code> as its MCP server identity and <code>TIKU_VERSION</code> as its version. Networked builds can also serve MCP over TCP or TLS via <code>mcp listen</code> and <code>mcp http &lt;port&gt;</code>.</p>
 </section>
 
 <section>
-  <h2>What an Agent Can Access</h2>
-  <p>The board publishes four standard MCP surfaces mapped directly onto TikuOS primitives:</p>
+  <h2>Resources and tools</h2>
   <div class="table-scroll">
     <table class="api-table">
       <thead>
-        <tr><th>MCP surface</th><th>Backed by TikuOS</th><th>What it exposes</th></tr>
+        <tr><th>Surface</th><th>Backing</th><th>Exposed to agents</th></tr>
       </thead>
       <tbody>
-        <tr><td>Resources</td><td><code>/sys/vfs/manifest</code> &amp; <code>/data</code></td><td>Every readable VFS node as <code>tiku:///&lt;path&gt;</code>, every user file in <code>/data</code>, and <code>tiku://shell/commands</code> listing the board's command table. Secret nodes are hidden and read-side-effect nodes require the explicit <code>read</code> tool.</td></tr>
-        <tr><td>Tools</td><td>VFS, shell parser, BASIC</td><td><code>read</code> (with paging and structured numeric <code>{value, unit}</code> output for typed sensor nodes), <code>write</code>, <code>ls</code>, <code>shell</code> (one-shot command execution), and <code>basic</code> (run a numbered BASIC program as a background or foreground job).</td></tr>
-        <tr><td>Prompts</td><td><code>/data/prompt.&lt;name&gt;</code></td><td>Reusable board-hosted prompt templates with <code>&#123;&#123;argument&#125;&#125;</code> placeholders filled automatically on <code>prompts/get</code>.</td></tr>
-        <tr><td>Completion</td><td>VFS directory tree</td><td>Live tab-style path completion for resource templates and prompt arguments against the board's actual namespace.</td></tr>
+        <tr><td>Resources</td><td><code>/sys/vfs/manifest</code>, <code>/data</code></td><td>Every readable VFS node as <code>tiku:///&lt;path&gt;</code>, user files in <code>/data</code>, and <code>tiku://shell/commands</code>. Secret nodes are hidden.</td></tr>
+        <tr><td>Tools</td><td>VFS, shell, BASIC</td><td><code>read</code> (paged, with structured <code>{value, unit}</code> output for typed sensors), <code>write</code>, <code>ls</code>, <code>shell</code> (one-shot commands), and <code>basic</code> (run numbered BASIC code as a job via <code>tiku_basic_job_start()</code>).</td></tr>
+        <tr><td>Prompts</td><td><code>/data/prompt.&lt;name&gt;</code></td><td>Stored prompt templates with <code>&#123;&#123;argument&#125;&#125;</code> placeholders filled on <code>prompts/get</code>.</td></tr>
+        <tr><td>Completion</td><td>VFS tree</td><td>Path completion against live directories and nodes on the platform.</td></tr>
       </tbody>
     </table>
   </div>
-  <p>Interactive modal shell commands (such as <code>watch</code>, <code>basic</code>, <code>ping</code>, <code>mqtt</code>, or <code>telnet</code>) are blocked inside the one-shot <code>shell</code> tool so an agent cannot trap the console; running BASIC code goes through the dedicated <code>basic</code> job tool (<code>tiku_basic_job_start()</code>), which captures output without touching console input.</p>
 </section>
 
 <section>
-  <h2>Owner Consent &amp; Hardware Safety</h2>
-  <p>Giving an AI assistant access to physical electronics demands clear safety boundaries. TikuOS enforces on-board owner consent inside <code>services/tinymcp/</code> before executing any action that could take the board offline, alter power delivery, or rewrite storage layouts:</p>
+  <h2>Safety and consent</h2>
+  <p>Before an agent performs a system-altering operation, <code>services/tinymcp/</code> pauses for explicit owner approval:</p>
   <ul>
-    <li><strong>Guarded operations:</strong> Rebooting the board, changing sleep modes, powering subsystems down (<code>power ... off</code>), modifying the CPU clock (<code>freq</code> or writes to <code>/sys/cpu/freq</code>), and staging or recovering memory layouts (<code>layout stage</code>, <code>layout recover</code>).</li>
-    <li><strong>Bypass-resistant inspection:</strong> The consent filter inspects the command as the shell actually executes it — resolving paths, expanding aliases, and checking commands wrapped inside <code>if</code>, <code>repeat</code>, <code>once</code>, <code>every</code>, <code>on</code>, <code>init add</code>, or <code>alias</code>.</li>
-    <li><strong>Two confirmation flows:</strong> MCP clients that support elicitation receive an interactive approval prompt; all other clients receive a six-digit confirmation token in the tool response, which the board's owner approves by writing the code to <code>/sys/mcp/consent</code> within <code>TIKU_MCP_CONSENT_TTL_S</code> (60 seconds).</li>
+    <li><strong>Guarded actions:</strong> Reboots, sleep-mode changes, powering subsystems off, changing CPU frequency (<code>freq</code> / <code>/sys/cpu/freq</code>), and staging or recovering memory layouts (<code>layout</code>).</li>
+    <li><strong>Resolved inspection:</strong> Commands are checked after resolving paths, expanding aliases, and unwrapping wrappers such as <code>if</code>, <code>repeat</code>, <code>every</code>, <code>once</code>, <code>on</code>, and <code>init add</code>.</li>
+    <li><strong>Confirmation flow:</strong> Clients supporting MCP elicitation display an approval prompt; all other clients receive a six-digit code that the owner writes to <code>/sys/mcp/consent</code> within <code>TIKU_MCP_CONSENT_TTL_S</code> (60 seconds). Commands typed on the local console never prompt.</li>
   </ul>
-  <div class="callout">
-    <strong>Console authority:</strong> Commands you type directly on the local serial console never require consent — you are already physically connected as the board's owner.
-  </div>
 </section>
 
 <section>
-  <h2>Board-Initiated Questions (<code>ask</code> &amp; BASIC <code>ASK</code>)</h2>
-  <p>Communication works in both directions: a board can ask an attached AI agent (or human operator) for help when an unusual event happens in the field. Questions flow through <code>/sys/mcp/ask/</code>:</p>
+  <h2>Asking from the board</h2>
+  <p>A platform can also initiate questions back to an agent through <code>/sys/mcp/ask/</code>:</p>
   <ul>
-    <li><strong>From the shell or reactive rules:</strong> Run <code>ask "Battery voltage dropped below 2.4V, switch to deep sleep?"</code> or attach an <code>ask</code> action to an <code>on</code> rule.</li>
-    <li><strong>From Tiku BASIC:</strong> Call <code>ASK q$, A$, 30</code>. The interpreter parks the program via <code>tiku_basic_ext_wait()</code> without blocking the kernel until the agent writes an answer to <code>/sys/mcp/ask/answer</code> or the timeout expires.</li>
-    <li><strong>Unattended boards:</strong> When no interactive client is attached, <code>tinymcp/bridge/attend.py</code> can listen for incoming board questions on a host machine and respond automatically.</li>
+    <li><strong>Shell or rules:</strong> Run <code>ask "Battery low, enter deep sleep?"</code> or trigger <code>ask</code> from an <code>on</code> rule.</li>
+    <li><strong>BASIC:</strong> Call <code>ASK q$, A$, 30</code>. The interpreter parks via <code>tiku_basic_ext_wait()</code> until an answer arrives at <code>/sys/mcp/ask/answer</code> or the timeout expires.</li>
+    <li><strong>Unattended host:</strong> Run <code>tinymcp/bridge/attend.py</code> to answer incoming questions when no interactive agent session is open.</li>
   </ul>
 </section>

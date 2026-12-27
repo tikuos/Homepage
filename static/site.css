@@ -189,8 +189,34 @@ main {
 main > section p,
 main > section > ul > li,
 main > section > ol > li,
-.faq-a {
-  max-width: 72ch;
+.faq-a,
+.fact-list li span,
+.shots figcaption {
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+.module-card p,
+.api-card p {
+  text-align: left;
+  hyphens: none;
+  -webkit-hyphens: none;
+}
+.crumb,
+.fact-list li strong,
+.pub-title,
+.pub-authors,
+.pub-venue,
+.pub-doi,
+.faq-q,
+.kw-syntax,
+.kw-see,
+.page-toc,
+.alpha-bar,
+.idx-list li {
+  text-align: left;
+  hyphens: none;
+  -webkit-hyphens: none;
 }
 
 /* Header */
@@ -260,7 +286,7 @@ a:hover {
   }
 }
 
-/* Hero intro & action links */
+/* Hero intro */
 .hero-intro {
   margin-bottom: 2rem;
 }
@@ -268,40 +294,7 @@ a:hover {
   font-size: 1.08rem;
   line-height: 1.65;
   color: var(--heading);
-  margin-bottom: 1.25em;
-}
-.cta-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin: 0 0 1.6rem;
-}
-.cta-btn {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.45rem 0.9rem;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-decoration: none;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--heading);
-  border-radius: 4px;
-  transition: border-color .15s, background .15s;
-}
-.cta-btn:hover {
-  border-color: var(--heading);
-  background: var(--surface-alt);
-  text-decoration: none;
-}
-.cta-btn.cta-primary {
-  background: var(--cta-bg);
-  color: var(--cta-ink);
-  border-color: var(--cta-bg);
-}
-.cta-btn.cta-primary:hover {
-  opacity: 0.88;
+  margin-bottom: 1.4em;
 }
 
 /* Sections & headings */
@@ -393,7 +386,7 @@ ol > li {
   color: var(--heading);
 }
 .fact-list li span {
-  max-width: 68ch;
+  display: block;
 }
 
 /* FAQ */

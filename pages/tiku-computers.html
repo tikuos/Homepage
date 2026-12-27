@@ -1,33 +1,32 @@
 <!--
 title: Tiku Computers
-description: Custom microwatt computers built for TikuOS, pairing an ultra-low-power MSP430 supervisor with a Nordic nRF54L or Ambiq Apollo processor over a shared FRAM mailbox.
+description: Custom microwatt computers designed for TikuOS, pairing an MSP430 supervisor with a Nordic nRF54L or Ambiq Apollo processor over a shared FRAM mailbox.
 menu: tiku-computers
 accent: slate-light
 -->
     <section>
       <h2>Tiku Computers</h2>
-      <p>Alongside off-the-shelf development kits, we design custom low-power boards specifically around TikuOS's multi-processor and non-volatile-memory architecture. Each Tiku Computer pairs an ultra-low-power 16-bit supervisor microcontroller with a 32-bit compute or radio processor, letting the system stay asleep in microwatts while waking higher-performance silicon only when needed.</p>
+      <p class="lead">Alongside off-the-shelf boards, we design custom microwatt computers around TikuOS. Each pairs a 16-bit MSP430 supervisor with a 32-bit compute or radio processor over a shared FRAM mailbox, keeping idle power in microwatts while waking the secondary processor on demand.</p>
     </section>
 
     <section>
-      <h2>Board Families in TikuOS {{version}}</h2>
-      <p>Two dual-processor hardware designs already have board definitions, peer links, and shared mailbox support in TikuOS {{version}}:</p>
+      <h2>Boards in TikuOS {{version}}</h2>
       <div class="module-grid">
         <div class="module-card">
           <h4>TikuComputer-nRF</h4>
           <div class="module-path">BOARD=tikucomputer_nrf · BOARD=tikucomputer_msp</div>
-          <p>Pairs a TI MSP430 FRAM supervisor with a Nordic nRF54L10 wireless processor over a link UART and a shared 128 KB SPI FRAM mailbox (<code>/mailbox</code>). The MSP430 controls power to the nRF54L10 through <code>/sys/peer/</code> and accesses its Bluetooth and 802.15.4 radios remotely over <code>/mnt/</code>.</p>
+          <p>MSP430 FRAM supervisor paired with a Nordic nRF54L10 over a link UART and shared 128 KB SPI FRAM mailbox (<code>/mailbox</code>). The MSP430 manages nRF54L10 power through <code>/sys/peer/</code> and accesses Bluetooth and 802.15.4 over <code>/mnt/</code>.</p>
         </div>
 
         <div class="module-card">
           <h4>TikuComputer-Apollo</h4>
           <div class="module-path">BOARD=tikucomputer_apollo · BOARD=tikucomputer_apollo_msp</div>
-          <p>Pairs a TI MSP430 supervisor with an Ambiq Apollo Cortex-M processor over a link UART and the same shared 128 KB SPI FRAM mailbox architecture, separating always-on sensing from burst compute.</p>
+          <p>MSP430 supervisor paired with an Ambiq Apollo Cortex-M processor over a link UART and shared 128 KB SPI FRAM mailbox, separating always-on sensing from burst compute.</p>
         </div>
       </div>
 
       <div class="placeholder-card">
-        <p><strong>Board photographs, schematics, and design files coming soon.</strong></p>
-        <p class="muted" style="margin-bottom: 0;">Photographs, pinouts, schematics, and bills of materials are being prepared for publication here and in the <a href="https://github.com/tikuos/hardware">tikuos/hardware</a> repository. To run TikuOS today on off-the-shelf development boards, see <a href="support-platforms.html">Supported Boards</a>.</p>
+        <p><strong>Photographs and design files coming soon.</strong></p>
+        <p class="muted" style="margin-bottom: 0;">Board photos, schematics, and BOMs will be published here and in <a href="https://github.com/tikuos/hardware">tikuos/hardware</a>. For off-the-shelf platforms, see <a href="support-platforms.html">Boards</a>.</p>
       </div>
     </section>

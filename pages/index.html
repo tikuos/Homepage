@@ -4,15 +4,8 @@ description: {{statement}}
 menu: index
 -->
 <section class="hero-intro">
+  <h2>What is TikuOS?</h2>
   <p class="lead">{{statement_rest}}</p>
-
-  <div class="cta-row">
-    <a class="cta-btn cta-primary" href="getting-started.html">Get Started</a>
-    <a class="cta-btn" href="support-platforms.html">{{boards_count}} Supported Boards</a>
-    <a class="cta-btn" href="guide/index.html">BASIC Guide</a>
-    <a class="cta-btn" href="agents.html">AI Agents &amp; MCP</a>
-    <a class="cta-btn" href="https://github.com/tikuos/tikuOS">GitHub</a>
-  </div>
 
   <div class="shots">
     <figure>
@@ -27,44 +20,31 @@ menu: index
 </section>
 
 <section>
-  <h2>Why TikuOS</h2>
-  <p>Most embedded firmware treats every microcontroller as a single-purpose controller: recompile, reflash, and hope nothing resets mid-write. TikuOS treats microcontrollers as small, long-lived computers. Hardware peripherals, system policy, and persistent files all live in one file namespace, non-volatile memory is protected against power loss, and you can inspect or reprogram a running board live over a serial port, through on-device BASIC, or with an AI agent.</p>
+  <h2>Why TikuOS?</h2>
+  <p class="lead">Most embedded firmware treats every microcontroller as a single-purpose controller: recompile, reflash, and hope nothing resets mid-write. TikuOS treats microcontrollers as small, long-lived computers. Hardware peripherals, system policy, and persistent files all live in one file namespace, non-volatile memory is protected against power loss, and you can inspect or reprogram a running board live over a serial port, through on-device BASIC, or with an AI agent.</p>
 </section>
 
 <section>
   <h2>What TikuOS Provides</h2>
   <ul class="fact-list">
-    <li><strong>Boards</strong><span>One shared kernel running across {{boards_count}} boards in {{families_count}} chip families, from 16-bit MSP430 FRAM parts to 32-bit Cortex-M and dual-core RISC-V chips with touch panels. <a href="support-platforms.html">Browse all {{boards_count}} supported boards</a>.</span></li>
-    <li><strong>Everything is a file</strong><span>Hardware peripherals, system clocks, processes, and persistent storage appear under <code>/sys</code>, <code>/dev</code>, <code>/proc</code>, and <code>/data</code>. People, scripts, and AI agents read and configure a board through the same paths. <a href="shell.html">Explore the shell and filesystem</a>.</span></li>
-    <li><strong>AI agents &amp; MCP</strong><span>Build with <code>TIKU_MCP_ENABLE=1</code> and your board speaks the Model Context Protocol directly over its serial line. Agents can list files, read sensors, and run shell commands, while the board prompts you for confirmation before rebooting or changing power, clock, or memory settings. <a href="agents.html">Set up AI agents with TinyMCP</a>.</span></li>
-    <li><strong>On-device BASIC</strong><span>Write, edit, and debug BASIC programs directly at the serial prompt or run <code>.bas</code> files stored in <code>/data</code>. Programs survive power cuts and include built-in networking, JSON, hardware I/O, and cryptographic primitives. <a href="guide/index.html">Read the BASIC Guide</a>.</span></li>
-    <li><strong>Networking &amp; radios</strong><span>Optional kits provide IPv4 with TCP and UDP, TLS 1.3 and 1.2, MQTT 3.1.1, and HTTPS with certificate verification over Wi-Fi (ESP32 and Pico 2 W), Bluetooth (ESP32 and nRF54L), and 802.15.4 (nRF54L).</span></li>
-    <li><strong>Power-safe storage</strong><span>Store configuration and user files in <code>/data</code>, query fixed-record tables in place on FRAM, MRAM, and RRAM, and read FAT32 volumes on SD cards.</span></li>
+    <li><strong>Boards</strong><span>Supports {{families_count}} chip families, from 16-bit MSP430 FRAM microcontrollers to 32-bit Cortex-M and dual-core RISC-V chips with touch panels. <a href="support-platforms.html">Browse all {{boards_count}} supported boards</a>.</span></li>
+    <li><strong>Everything is a file</strong><span>Everything on the platform is represented as files: hardware peripherals, system clocks, processes, and storage appear under <code>/sys</code>, <code>/dev</code>, <code>/proc</code>, and <code>/data</code>. This allows people, scripts, and AI agents to read, explore, and configure the platform.</span></li>
+    <li><strong>MCP</strong><span>Supports the Model Context Protocol natively, including in server mode. An AI agent can list files, read sensors, and change the configuration of the platform.</span></li>
+    <li><strong>BASIC</strong><span>Program platforms directly on the device: write, edit, and debug BASIC programs at the serial prompt or run <code>.bas</code> files without recompiling and flashing a new binary. With MCP support, AI agents can also load and run BASIC files.</span></li>
+    <li><strong>Networking</strong><span>Complete support for IPv4 with TCP and UDP, TLS 1.3 and 1.2, MQTT 3.1.1, and HTTPS with certificate verification.</span></li>
+    <li><strong>NVM</strong><span>Supports non-volatile memory for microwatt computers &mdash; including FRAM, RRAM, and MRAM &mdash; keeping files and system state intact even when platforms lose power.</span></li>
     <li><strong>Threads &amp; dual-core</strong><span>Run preemptive worker threads alongside the cooperative kernel when heavy computation or networking runs in the background. On dual-core ESP32-P4 and ESP32-S31 boards, workers execute on the second core.</span></li>
-    <li><strong>POSIX compatibility</strong><span>Port existing C libraries and applications that rely on <code>open</code>, <code>rename</code>, <code>opendir</code>, <code>clock_gettime</code>, and POSIX threads directly onto TikuOS storage, clocks, and worker threads.</span></li>
+    <li><strong>POSIX compatibility</strong><span>Port existing C libraries and applications directly onto TikuOS.</span></li>
     <li><strong>Heap-free kernel</strong><span>The kernel and its services use static arenas, fixed pools, and explicit memory tiers with zero dynamic heap allocation, keeping memory usage predictable down to 8 KB of SRAM.</span></li>
   </ul>
 </section>
 
 <section>
-  <h2>Build Your First Image</h2>
-<pre><code>git clone --recurse-submodules https://github.com/tikuos/tikuOS.git
-cd tikuOS
-make flash MCU=nrf54l15 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1</code></pre>
-  <p>These three commands clone TikuOS, compile the interactive shell and BASIC interpreter for a Nordic nRF54L15 DK, and flash the board. Follow <a href="getting-started.html">Getting Started</a> for toolchain installation, walkthroughs for Nordic, Raspberry Pi Pico 2 W, ESP32-C5, and MSP430 boards, and your first session at the prompt.</p>
-</section>
-
-<section>
-  <h2>Latest Release: TikuOS {{version}}</h2>
-  <p>TikuOS {{version}} shipped on {{release_date}}, expanding support to {{boards_count}} boards across {{families_count}} chip families and introducing native MCP server support with owner confirmations, dual-core worker threads, an in-place non-volatile database, a POSIX compatibility layer, and 41 defect fixes. Read the <a href="releases.html">release notes and upgrade guide</a>.</p>
-</section>
-
-<section>
-  <h2>Research &amp; Origins</h2>
-  <p>TikuOS builds on a decade of embedded systems research across three continents at the WEISER Research Group, recognized by awards from Google and ABB, supported by national research agencies across Asia and Europe, and validated through <a href="publications.html">peer-reviewed publications</a> at top systems and networking venues.</p>
+  <h2>Origins</h2>
+  <p>TikuOS builds on decades of embedded systems research and experience from <a href="https://ambuj.se/">Prof. Ambuj Varshney</a> and other developers. The research effort that led to TikuOS has been supported by grants from organizations including Google and national research agencies, and recognized with academic awards.</p>
 </section>
 
 <section>
   <h2>Open Source &amp; Community</h2>
-  <p>TikuOS is open source under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. Browse the code on <a href="https://github.com/tikuos/tikuOS">GitHub</a>, explore the wider <a href="ecosystem.html">TikuOS ecosystem</a>, report bugs in the <a href="https://github.com/tikuos/tikuOS/issues">issue tracker</a>, or reach out by email at <a href="mailto:ambuj@tiku-os.org">ambuj@tiku-os.org</a>.</p>
+  <p>TikuOS is open source under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. Browse the code on <a href="https://github.com/tikuos/tikuOS">GitHub</a>.</p>
 </section>
