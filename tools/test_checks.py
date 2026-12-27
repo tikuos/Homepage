@@ -268,7 +268,7 @@ class CheckTest(unittest.TestCase):
         self.assertClean(check.check_links)
         self.body('<p>It left with <a href="releases.html#v0.04">release 0.05</a>.</p>')
         self.assertFound(check.check_version, 'names version 0.05')
-        self.body('<p>It left with <a href="faq.html">release 0.05</a>.</p>')
+        self.body('<p>It left with <a href="architecture.html">release 0.05</a>.</p>')
         self.assertFound(check.check_version, 'names version 0.05')
 
     def test_version_release_list_behind(self):
@@ -287,12 +287,12 @@ class CheckTest(unittest.TestCase):
     # ---- links ----
 
     def test_links_inside(self):
-        self.body('<p id="here"><a href="faq.html">q</a> <a href="#here">h</a> '
+        self.body('<p id="here"><a href="architecture.html">q</a> <a href="#here">h</a> '
                   '<img src="logo.jpeg" alt="logo"> <a href="mailto:a@example.org">m</a></p>')
         self.assertClean(check.check_links)
         self.body('<p><a href="documentation.html">d</a></p>')
         self.assertFound(check.check_links, 'documentation.html names no built file')
-        self.body('<p><a href="faq.html#nowhere">d</a></p>')
+        self.body('<p><a href="architecture.html#nowhere">d</a></p>')
         self.assertFound(check.check_links, 'no element with id "nowhere"')
         self.body('<p><img src="images/none.png" alt="x"></p>')
         self.assertFound(check.check_links, 'images/none.png names no built file')
@@ -463,7 +463,7 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(page.count('aria-current="page"'), 1)
         self.assertIn('<a href="api-vfs.html" class="active" aria-current="page">', page)
         self.assertIn('api-memory.html', page)
-        home = build.read(os.path.join(out, 'faq.html'))
+        home = build.read(os.path.join(out, 'architecture.html'))
         self.assertNotIn('api-memory.html', home)
 
 
