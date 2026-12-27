@@ -40,7 +40,6 @@
     {"id": "tiku-computers", "href": "tiku-computers.html", "label": "Tiku Computers"}
   ]},
   {"group": "Community", "items": [
-    {"id": "publications", "href": "publications.html", "label": "Publications"},
     {"id": "faq", "href": "faq.html", "label": "FAQ"},
     {"id": "github", "href": "https://github.com/tikuos", "label": "GitHub"}
   ]}
