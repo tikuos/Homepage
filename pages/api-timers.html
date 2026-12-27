@@ -1,0 +1,168 @@
+<!--
+title: Timers &amp; Clock API
+description: Software timers in event and callback modes, the system clock and the single-shot hardware timer.
+menu: api-timers
+accent: cyan
+-->
+    <p class="crumb"><a href="api.html">API Reference</a> / Timers &amp; Clock</p>
+    <div class="module-banner">Module · Timers &amp; Clock</div>
+
+    <section>
+      <h2>Timers &amp; Clock</h2>
+      <p>TikuOS provides three timing primitives: the <strong>system clock</strong> (the free-running tick source), <strong>software timers</strong> (managed by a process, either event-posting or callback-driven), and the <strong>hardware timer</strong> (a single-shot timer whose callback runs in the interrupt handler, for deadlines finer than a clock tick).</p>
+      <p>Headers: <code>kernel/timers/tiku_timer.h</code>, <code>kernel/timers/tiku_clock.h</code>, <code>kernel/timers/tiku_htimer.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Software Timers</h2>
+      <p class="muted">Header: <code>kernel/timers/tiku_timer.h</code></p>
+      <p>Unified timer supporting two modes: <strong>event</strong> (posts <code>TIKU_EVENT_TIMER</code> to a process) and <strong>callback</strong> (invokes a function directly). Any number of timers can be active. They are kept in a linked list that the timer process scans when the clock tick polls it.</p>
+
+      <h3>Types</h3>
+<pre><code>typedef void (*tiku_timer_callback_t)(void *ptr);
+
+struct tiku_timer {
+    struct tiku_timer *next;        /* Linked list pointer (internal)       */
+    tiku_clock_time_t start;        /* When the timer was set               */
+    tiku_clock_time_t interval;     /* Duration in clock ticks              */
+    uint8_t mode;                   /* TIKU_TIMER_MODE_EVENT or _CALLBACK   */
+    uint8_t active;                 /* Non-zero if in the active list       */
+    struct tiku_process *p;         /* Event target or callback context     */
+    tiku_timer_callback_t func;     /* Callback function (CALLBACK mode)    */
+    void *ptr;                      /* User data for callback               */
+};</code></pre>
+
+      <h3>Constants</h3>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Description</th></tr>
+        <tr><td><code>TIKU_TIMER_SECOND</code></td><td>One second in timer ticks</td></tr>
+        <tr><td><code>TIKU_TIMER_MINUTE</code></td><td>One minute in timer ticks</td></tr>
+      </table>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_timer_init()</code></td><td>Empties the active list and starts the timer process. <code>tiku_sched_init()</code> calls it during boot, after <code>tiku_process_init()</code>; application code does not call it.</td></tr>
+        <tr><td><code>tiku_timer_set_callback(t, ticks, func, ptr)</code></td><td>Sets a callback timer; re-arms one that is active. The callback runs in the timer process.</td></tr>
+        <tr><td><code>tiku_timer_set_event(t, ticks)</code></td><td>Sets an event timer that posts <code>TIKU_EVENT_TIMER</code> to the calling process on expiry, with <code>t</code> as the event data. Called outside a process, the timer expires without posting. The owner's exit cancels the timer.</td></tr>
+        <tr><td><code>tiku_timer_reset(t)</code></td><td>Reset for drift-free periodic operation: <code>start = old_start + interval</code>.</td></tr>
+        <tr><td><code>tiku_timer_restart(t)</code></td><td>Restart anchored to current time. Use when drift doesn't matter.</td></tr>
+        <tr><td><code>tiku_timer_stop(t)</code></td><td>Stops a timer; does nothing for an inactive one. A <code>TIKU_EVENT_TIMER</code> posted before the stop is still delivered.</td></tr>
+        <tr><td><code>tiku_timer_expired(t)</code></td><td>Non-zero if the timer is inactive: never set, stopped, or fired. The call cannot tell these apart.</td></tr>
+        <tr><td><code>tiku_timer_remaining(t)</code></td><td>Ticks until expiration. Returns 0 for an inactive timer (never set, stopped or fired) and for one that is due.</td></tr>
+        <tr><td><code>tiku_timer_expiration_time(t)</code></td><td>Absolute tick at which this timer fires.</td></tr>
+        <tr><td><code>tiku_timer_any_pending()</code></td><td>Non-zero if at least one timer is active.</td></tr>
+        <tr><td><code>tiku_timer_next_expiration()</code></td><td>Returns the current time when a timer is due, else the nearest future expiration, else 0 when no timer is pending. The tickless idle uses it to set the length of a sleep.</td></tr>
+        <tr><td><code>tiku_timer_request_poll()</code></td><td>Request the timer process to poll. Safe to call from a clock ISR.</td></tr>
+      </table>
+
+      <h3>Examples</h3>
+      <h4>Event timer (most common)</h4>
+<pre><code>static struct tiku_timer my_timer;
+
+TIKU_PROCESS_THREAD(my_proc, ev, data)
+{
+    TIKU_PROCESS_BEGIN();
+
+    tiku_timer_set_event(&amp;my_timer, TIKU_CLOCK_SECOND);
+
+    while (1) {
+        TIKU_PROCESS_WAIT_EVENT_UNTIL(ev == TIKU_EVENT_TIMER);
+        /* periodic work */
+        tiku_timer_reset(&amp;my_timer);  /* drift-free */
+    }
+
+    TIKU_PROCESS_END();
+}</code></pre>
+
+      <h4>Callback timer</h4>
+<pre><code>static struct tiku_timer cb_timer;
+
+static void on_timeout(void *ptr)
+{
+    /* runs in the timer process, on its scan after the tick that
+     * finds the timer due */
+}
+
+tiku_timer_set_callback(&amp;cb_timer, TIKU_CLOCK_SECOND * 2, on_timeout, NULL);</code></pre>
+    </section>
+
+    <section>
+      <h2>System Clock</h2>
+      <p class="muted">Header: <code>kernel/timers/tiku_clock.h</code></p>
+      <p>A free-running tick counter at <code>TIKU_CLOCK_SECOND</code> ticks per second, 128 on every port at this release. Each port drives it from a timer of its own, among them Timer A0 on ACLK (the 32768 Hz crystal) on MSP430, STIMER on Ambiq, SysTick on RP2350 and RA8P1, GRTC on Nordic, LPTIM1 on STM32N6 and SYSTIMER on the ESP32-C5, C6 and C61. It is the time base of the software timers.</p>
+
+      <h3>Types</h3>
+<pre><code>typedef unsigned short tiku_clock_time_t;   /* MSP430 */
+typedef unsigned long  tiku_clock_time_t;   /* every other port */</code></pre>
+      <p>On MSP430 the counter wraps every 512 s at 128 ticks per second, and an interval or a comparison is valid below <code>TIKU_CLOCK_MAX_INTERVAL</code>, 256 s.</p>
+
+      <h3>Constants and Macros</h3>
+      <table class="api-table">
+        <tr><th>Macro</th><th>Description</th></tr>
+        <tr><td><code>TIKU_CLOCK_SECOND</code></td><td>Number of clock ticks per second</td></tr>
+        <tr><td><code>TIKU_CLOCK_LT(a, b)</code></td><td>Non-zero when <code>a</code> is before <code>b</code>, across a wrap, for points less than <code>TIKU_CLOCK_MAX_INTERVAL</code> apart</td></tr>
+        <tr><td><code>TIKU_CLOCK_DIFF(a, b)</code></td><td>Signed difference <code>a - b</code> as a <code>long</code>, under the same limit</td></tr>
+        <tr><td><code>TIKU_CLOCK_MS_TO_TICKS(ms)</code></td><td>Converts milliseconds to clock ticks, rounding down: at 128 ticks per second an argument below 8 gives 0</td></tr>
+      </table>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_clock_init()</code></td><td>Starts the periodic tick at <code>TIKU_CLOCK_SECOND</code> Hz. The boot sequence calls it once.</td></tr>
+        <tr><td><code>tiku_clock_time()</code></td><td>Current clock time in ticks.</td></tr>
+        <tr><td><code>tiku_clock_seconds()</code></td><td>Current time in seconds since system start.</td></tr>
+        <tr><td><code>tiku_clock_wait(t)</code></td><td>Busy-wait for the specified number of clock ticks.</td></tr>
+        <tr><td><code>tiku_clock_delay_usec(dt)</code></td><td>Busy-wait. <code>dt</code> is in microseconds on most ports; on MSP430 and RA8P1 it is a NOP-loop count whose length depends on the CPU clock.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Hardware Timer</h2>
+      <p class="muted">Header: <code>kernel/timers/tiku_htimer.h</code></p>
+      <p>Single-shot hardware timer with ISR-context callbacks. Only one htimer can be pending at a time: setting a new one replaces the one scheduled before. Use it for deadlines finer than a clock tick. One tick is 1/<code>TIKU_HTIMER_SECOND</code> s: 1 µs on the ports that run the counter at 1 MHz, and about 30.5 µs on Ambiq, where it runs at 32768 Hz.</p>
+
+      <h3>Types</h3>
+<pre><code>typedef unsigned short tiku_htimer_clock_t;
+typedef void (*tiku_htimer_callback_t)(struct tiku_htimer *t, void *ptr);
+
+struct tiku_htimer {
+    tiku_htimer_clock_t time;       /* Scheduled firing time (absolute)     */
+    tiku_htimer_callback_t func;    /* ISR callback                         */
+    void *ptr;                      /* User data for callback               */
+};</code></pre>
+
+      <h3>Return Codes</h3>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_HTIMER_OK</code></td><td>0</td><td>Success</td></tr>
+        <tr><td><code>TIKU_HTIMER_ERR_TIME</code></td><td>-1</td><td>Time too close or in the past</td></tr>
+        <tr><td><code>TIKU_HTIMER_ERR_INVALID</code></td><td>-2</td><td>NULL timer or callback</td></tr>
+        <tr><td><code>TIKU_HTIMER_ERR_NONE</code></td><td>-3</td><td>No timer to cancel</td></tr>
+      </table>
+
+      <h3>Macros</h3>
+      <table class="api-table">
+        <tr><th>Macro</th><th>Description</th></tr>
+        <tr><td><code>TIKU_HTIMER_NOW()</code></td><td>Read current hardware timer value</td></tr>
+        <tr><td><code>TIKU_HTIMER_TIME(ht)</code></td><td>Get the scheduled time of an htimer</td></tr>
+        <tr><td><code>TIKU_HTIMER_SECOND</code></td><td>Hardware timer ticks per second</td></tr>
+        <tr><td><code>TIKU_HTIMER_GUARD_TIME</code></td><td>Minimum ticks between now and scheduled time</td></tr>
+        <tr><td><code>TIKU_HTIMER_CLOCK_DIFF(a, b)</code></td><td>Signed difference with wraparound</td></tr>
+        <tr><td><code>TIKU_HTIMER_CLOCK_LT(a, b)</code></td><td>True if <code>a</code> is before <code>b</code></td></tr>
+      </table>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_htimer_init()</code></td><td>Clears a pending htimer and configures the port's timer. <code>tiku_sched_init()</code> calls it during boot.</td></tr>
+        <tr><td><code>tiku_htimer_set(ht, time, func, ptr)</code></td><td>Schedules the hardware timer for the absolute counter value <code>time</code>. The time must be at least <code>TIKU_HTIMER_GUARD_TIME</code> and fewer than 32768 ticks ahead (under 32.8 ms at 1 MHz); otherwise the call returns <code>TIKU_HTIMER_ERR_TIME</code>. A successful call replaces a pending timer; a refused call leaves it pending.</td></tr>
+        <tr><td><code>tiku_htimer_cancel()</code></td><td>Cancel the pending timer. Returns <code>TIKU_HTIMER_OK</code> if cancelled, <code>TIKU_HTIMER_ERR_NONE</code> if nothing was pending.</td></tr>
+        <tr><td><code>tiku_htimer_is_scheduled()</code></td><td>Non-zero if a timer is currently scheduled.</td></tr>
+        <tr><td><code>tiku_htimer_run_next()</code></td><td>Run the pending callback. <strong>Only call from the hardware timer ISR.</strong></td></tr>
+      </table>
+
+      <div class="callout">
+        <strong>ISR context:</strong> Hardware timer callbacks run from an interrupt service routine. Keep them short: call no blocking API, and post an event to a process for longer work.
+      </div>
+    </section>

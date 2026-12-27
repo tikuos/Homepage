@@ -1,0 +1,46 @@
+{
+  "releases": [
+    {
+      "version": "0.06",
+      "tag": "#sixthrelease",
+      "date": "2026-12-26",
+      "name": "TikuOS 0.06",
+      "url": "https://github.com/tikuos/tikuOS/releases/tag/%23sixthrelease"
+    },
+    {
+      "version": "0.05",
+      "tag": "#fifthrelease",
+      "date": "2026-07-10",
+      "name": "TikuOS 0.05 — Three Architectures, TLS Networking, and On-Device BASIC",
+      "url": "https://github.com/tikuos/tikuOS/releases/tag/%23fifthrelease"
+    },
+    {
+      "version": "0.04",
+      "tag": "#fourthrelease",
+      "date": "2026-05-03",
+      "name": "TikuOS - Fourth Release (0.04)",
+      "url": "https://github.com/tikuos/tikuOS/releases/tag/%23fourthrelease"
+    },
+    {
+      "version": "0.03",
+      "tag": "#thirdrelease",
+      "date": "2026-04-29",
+      "name": "TikuOS — Release 0.03",
+      "url": "https://github.com/tikuos/tikuOS/releases/tag/%23thirdrelease"
+    },
+    {
+      "version": "0.02",
+      "tag": "#secondrelease",
+      "date": "2026-04-08",
+      "name": "TikuOS v0.0.2",
+      "url": "https://github.com/tikuos/tikuOS/releases/tag/%23secondrelease"
+    },
+    {
+      "version": "0.01",
+      "tag": "#tikuos",
+      "date": "2026-03-28",
+      "name": "The first release of TikuOS (v 0.01) — an operating system for microwatt computers.",
+      "url": "https://github.com/tikuos/tikuOS/releases/tag/%23tikuos"
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "groups": [
+    {
+      "title": "Microwatt computers",
+      "families": [
+        {
+          "name": "MSP430",
+          "note": "16-bit · FRAM",
+          "boards": [
+            {
+              "name": "FR5994 LaunchPad",
+              "detail": "",
+              "ram": "8 KB",
+              "nvm": "256 KB"
+            }
+          ]
+        },
+        {
+          "name": "Ambiq Apollo",
+          "note": "32-bit · Cortex-M",
+          "boards": [
+            {
+              "name": "Apollo510 EVB",
+              "detail": "M55 96/250 MHz",
+              "ram": "512 KB",
+              "nvm": "4 MB MRAM"
+            },
+            {
+              "name": "Apollo4 Lite EVB",
+              "detail": "M4F 96/192 MHz",
+              "ram": "384 KB",
+              "nvm": "2 MB MRAM"
+            },
+            {
+              "name": "Apollo4 Plus EVB",
+              "detail": "M4F 96/192 MHz",
+              "ram": "384 KB",
+              "nvm": "2 MB MRAM"
+            },
+            {
+              "name": "Apollo510 Blue EVB",
+              "detail": "M55 + EM9305",
+              "ram": "512 KB",
+              "nvm": "4 MB MRAM"
+            }
+          ]
+        },
+        {
+          "name": "Nordic",
+          "note": "32-bit · Cortex-M33",
+          "boards": [
+            {
+              "name": "nRF54L15 DK",
+              "detail": "",
+              "ram": "256 KB",
+              "nvm": "1.5 MB RRAM"
+            },
+            {
+              "name": "nRF54LM20-DK",
+              "detail": "128 MHz + Axon NPU",
+              "ram": "512 KB",
+              "nvm": "2 MB RRAM"
+            },
+            {
+              "name": "nRF54LV10-DK",
+              "detail": "128 MHz · 1.2–1.7 V supply",
+              "ram": "192 KB",
+              "nvm": "1012 KB RRAM"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Others",
+      "families": [
+        {
+          "name": "Raspberry Pi",
+          "note": "32-bit · RP2350 · Cortex-M33 @ 150 MHz",
+          "boards": [
+            {
+              "name": "Pico 2 / Pico 2 W",
+              "detail": "",
+              "ram": "520 KB",
+              "nvm": "4 MB flash"
+            }
+          ]
+        },
+        {
+          "name": "Renesas RA8",
+          "note": "32-bit · Cortex-M85",
+          "boards": [
+            {
+              "name": "EK-RA8P1",
+              "detail": "M85 240/480/1000 MHz + Ethos-U55",
+              "ram": "1664 KB",
+              "nvm": "1 MB MRAM"
+            }
+          ]
+        },
+        {
+          "name": "STMicro STM32N6",
+          "note": "32-bit · Cortex-M55",
+          "boards": [
+            {
+              "name": "Nucleo-144 N657X0-Q",
+              "detail": "up to 600 MHz",
+              "ram": "3840 KB",
+              "nvm": "64 MB NOR"
+            }
+          ]
+        },
+        {
+          "name": "Espressif",
+          "note": "32-bit · RISC-V",
+          "boards": [
+            {
+              "name": "ESP32-C61-DevKitC",
+              "detail": "160 MHz · Wi-Fi 6 + BLE 5",
+              "ram": "320 KB + 2 MB PSRAM",
+              "nvm": "8 MB flash"
+            },
+            {
+              "name": "ESP32-C5-DevKitC-1",
+              "detail": "240 MHz · dual-band Wi-Fi 6 + BLE 5 + 802.15.4",
+              "ram": "384 KB",
+              "nvm": "4 MB flash"
+            },
+            {
+              "name": "Olimex ESP32-P4-PC",
+              "detail": "360 MHz",
+              "ram": "768 KB + 32 MB PSRAM",
+              "nvm": "16 MB flash"
+            },
+            {
+              "name": "DFRobot FireBeetle 2 ESP32-P4",
+              "detail": "360 MHz",
+              "ram": "768 KB + 32 MB PSRAM",
+              "nvm": "16 MB flash"
+            },
+            {
+              "name": "ESP32-P4X-Function-EV-Board",
+              "detail": "400 MHz · touch panel",
+              "ram": "768 KB + 32 MB PSRAM",
+              "nvm": "16 MB flash"
+            },
+            {
+              "name": "ESP32-S31-Korvo-1",
+              "detail": "320 MHz · Wi-Fi + BLE · touch panel",
+              "ram": "512 KB + 16 MB PSRAM",
+              "nvm": "16 MB flash"
+            },
+            {
+              "name": "ESP32-S31-Function-CoreBoard-1",
+              "detail": "320 MHz · Wi-Fi + BLE",
+              "ram": "512 KB + 16 MB PSRAM",
+              "nvm": "16 MB flash"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

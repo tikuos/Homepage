@@ -1,0 +1,59 @@
+<!--
+title: TikuOS
+description: {{statement}}
+menu: index
+-->
+<section>
+  <h2>TikuOS</h2>
+  <p class="lead">{{statement_rest}}</p>
+
+  <div class="shots">
+    <figure>
+      <img src="images/tikusurface-desktop.png" width="800" height="480" alt="TikuSurface desktop with Tracker open on the SD card">
+      <figcaption>The ESP32-S31-Korvo-1 runs the TikuSurface graphical desktop locally on TikuOS.</figcaption>
+    </figure>
+    <figure>
+      <img src="images/tikuos-shell.png" width="1600" height="960" alt="TikuOS serial shell showing flash storage usage on the ESP32-S31">
+      <figcaption>The TikuOS shell provides a common command-line interface across supported boards.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>What it does</h2>
+  <ul class="fact-list">
+    <li><strong>Boards</strong> TikuOS {{version}} runs on {{boards_count}} boards in {{families_count}} chip families, from a 16-bit MSP430 with FRAM to RISC-V ESP32 parts with a touch panel. <a href="support-platforms.html">Boards</a> has the table.</li>
+    <li><strong>Files</strong> Every part of the operating system and the hardware is represented as a file under a path such as <code>/sys</code>, <code>/dev</code>, <code>/proc</code> or <code>/data</code>, and can be read and changed with shell commands, so agents and people interact with a board the same way.</li>
+    <li><strong>Agents</strong> A board built with <code>TIKU_MCP_ENABLE=1</code> is a Model Context Protocol server on its console line: its nodes are the resources, and <code>read</code>, <code>write</code>, <code>ls</code> and <code>shell</code> the tools. The board asks its owner before an agent reboots it, or changes its power, clock or memory layout.</li>
+    <li><strong>BASIC</strong> A BASIC interpreter runs on the board, typed at the prompt or from a <code>.bas</code> file in <code>/data</code>. Programs save to <code>/data</code> and survive a power cut. The MSP430 has no BASIC.</li>
+    <li><strong>Networking</strong> IPv4 with TCP and UDP, TLS 1.3 and 1.2, MQTT 3.1.1 and HTTPS with certificate-chain verification come from the kits.</li>
+    <li><strong>Wireless</strong> Wi-Fi and Bluetooth on the ESP32 parts, Bluetooth and 802.15.4 on the nRF54L, Wi-Fi on the Pico 2 W.</li>
+    <li><strong>Storage</strong> Files in <code>/data</code>, a database whose tables sit in place on FRAM, MRAM and RRAM, and SD cards with FAT32.</li>
+    <li><strong>Threads</strong> Preemptive worker threads run beside the cooperative kernel; on the ESP32-P4 and S31 they run on the second core. The MSP430 and STM32N6 have no worker threads.</li>
+    <li><strong>POSIX</strong> A POSIX library answers calls such as <code>open</code>, <code>rename</code>, <code>opendir</code> and <code>clock_gettime</code> from the file namespace, the stores, the kernel clock and kernel threads, for programs written for a computer.</li>
+    <li><strong>Memory</strong> The kernel and its services call no allocator: memory comes from arenas and pools, and data declared durable survives a power cycle.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Start</h2>
+<pre><code>git clone --recurse-submodules https://github.com/tikuos/tikuOS.git
+cd tikuOS
+make flash MCU=nrf54l15 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1</code></pre>
+  <p>These commands build the shell and BASIC for an nRF54L15 DK and program the board. <a href="getting-started.html">Getting Started</a> has the tools they need, the path with a coding agent, and the first commands at the prompt.</p>
+</section>
+
+<section>
+  <h2>Release</h2>
+  <p>TikuOS {{version}} was published on {{release_date}}. <a href="releases.html">Releases</a> says what each of the {{releases_count}} releases brought, and what to know before updating.</p>
+</section>
+
+<section>
+  <h2>Origins</h2>
+  <p>TikuOS is the result of a decade of research across three continents, recognized by flagship awards from Google and ABB, supported by national agencies across Asia and Europe, and validated through <a href="publications.html">peer-reviewed publications</a> at the top scientific venues in the field. It is built on hard-won lessons from real hardware, real deployments, and real failures.</p>
+</section>
+
+<section>
+  <h2>Open Source</h2>
+  <p>TikuOS is fully open source, licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. Browse the code, <a href="https://github.com/tikuos/tikuOS/issues">report issues</a>, or contribute on <a href="https://github.com/tikuos/tikuOS">GitHub</a>.</p>
+</section>

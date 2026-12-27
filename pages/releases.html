@@ -1,0 +1,30 @@
+<!--
+title: Releases
+description: The releases of TikuOS: what each one brought, and what to know before updating to the latest.
+menu: releases
+-->
+<section>
+  <h2>Releases</h2>
+  <p>TikuOS has had {{releases_count}} releases. Each entry says what the release brought and links its note, which has the source archives.</p>
+{{releases}}
+</section>
+
+<section>
+  <h2>Before you update to {{version}}</h2>
+  <ul>
+    <li>The MSP430FR6989 is no longer built; the FR5994 is the supported MSP430.</li>
+    <li>BASIC is no longer built for the MSP430.</li>
+    <li>The shell, BASIC and services moved out of <code>kernel/</code> to <code>shell/</code>, <code>basic/</code> and <code>services/</code>, so code outside the tree needs new include paths.</li>
+    <li>The RA8P1's boot record starts empty once after the update.</li>
+    <li>An ESP32-S31 build needs <code>python3 drivers/wifi/esp/s31/fetch.py</code> once after cloning, and an STM32N6 image needs ST's signing tool.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Known issues in {{version}}</h2>
+  <ul>
+    <li>RP2350, STM32N6, ESP32-C5, C61 and P4: a power cut while a directory block is erased can lose up to 128 file names, or all of <code>/data</code>.</li>
+    <li>nRF54L, Apollo and RA8P1: a power cut while a file is replaced can lose that file when the directory is full.</li>
+    <li>nRF54L and RA8P1: a power cut while a setting of up to 4 bytes is saved can leave a wrong value (<a href="https://github.com/tikuos/tikuOS/issues/120">issue 120</a>).</li>
+  </ul>
+</section>

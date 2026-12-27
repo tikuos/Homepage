@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{title_full}}</title>
+  <meta name="description" content="{{description}}">
+  <link rel="stylesheet" href="{{root}}site.css">
+  <link rel="icon" href="{{root}}favicon.ico">
+</head>
+<body{{body_class}}>
+  <div class="page-wrapper">
+  <header>
+    <div class="header-row">
+      <a href="{{root}}index.html"><img src="{{root}}logo.jpeg" alt="TikuOS logo" class="logo"></a>
+      <div>
+        <h1 class="headline gradient-text">TikuOS: {{tagline}}</h1>
+        <p class="subtitle">{{statement}}</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="content-layout">
+  <nav class="sidebar" aria-label="Site">
+{{menu}}
+  </nav>
+
+  <main>
+{{body}}
+  </main>
+  </div><!-- .content-layout -->
+  </div><!-- .page-wrapper -->
+
+  <footer>
+    &copy; 2025&ndash;2026, <a href="https://ambuj.se/">Professor Ambuj Varshney</a>, WEISER Research Group &middot; <a href="https://github.com/tikuos">GitHub</a> &middot; Apache 2.0
+  </footer>
+</body>
+</html>

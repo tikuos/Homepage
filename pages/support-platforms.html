@@ -1,0 +1,32 @@
+<!--
+title: Boards
+description: The boards TikuOS runs on, by chip family, with the core, RAM and non-volatile memory of each.
+menu: support-platforms
+-->
+<section>
+  <h2>Boards</h2>
+  <p>TikuOS {{version}} runs on {{boards_count}} boards in {{families_count}} chip families. A row gives the board, its core, its RAM and its non-volatile memory. The table is read from the README of the release.</p>
+{{boards_table}}
+</section>
+
+<section>
+  <h2>Radios</h2>
+  <p>Wi-Fi and Bluetooth run on the ESP32 parts, Bluetooth and 802.15.4 on the nRF54L, and Wi-Fi on the Pico 2 W.</p>
+</section>
+
+<section>
+  <h2>What a board needs</h2>
+  <ul>
+    <li>An ESP32-S31 image links the chip's ROM address maps, which are not in the tree. Download them once after cloning: <code>python3 drivers/wifi/esp/s31/fetch.py</code>.</li>
+    <li>An STM32N6 image needs ST's signing tool.</li>
+    <li>The FireBeetle's attached C6 also runs the native resident kernel in a 64 KiB arena. P4 and C6 exchange copied messages and streamed objects over SDIO.</li>
+    <li>The P4X board runs a panel diagnostic and TikuSurface's images.</li>
+    <li>The MSP430 has no BASIC, and the MSP430 and STM32N6 have no worker threads.</li>
+  </ul>
+  <p>Four ESP32 ports have a page in the tree with their builds, tools and limits: <a href="https://github.com/tikuos/tikuOS/blob/main/arch/esp32c5/README.md">ESP32-C5</a>, <a href="https://github.com/tikuos/tikuOS/blob/main/arch/esp32c6/README.md">ESP32-C6</a>, <a href="https://github.com/tikuos/tikuOS/blob/main/arch/esp32p4/README.md">ESP32-P4</a> and <a href="https://github.com/tikuos/tikuOS/blob/main/arch/esp32s31/README.md">ESP32-S31</a>.</p>
+</section>
+
+<section>
+  <h2>Boards no longer built</h2>
+  <p>The MSP430FR5969 LaunchPad left with <a href="releases.html#v0.05">release 0.05</a>, when the core outgrew its 64 KB of FRAM. The MSP430FR6989 LaunchPad is no longer built from release {{version}}: the default image does not fit its 128 KB of FRAM and 2 KB of SRAM. The build refuses both parts and names the MSP430FR5994 as the supported MSP430; their port code remains in the tree for reference.</p>
+</section>

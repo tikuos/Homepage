@@ -1,0 +1,85 @@
+<!--
+title: FAQ
+description: Questions about TikuOS and their answers.
+menu: faq
+-->
+    <section>
+      <h2>Frequently Asked Questions</h2>
+      <p>Common questions about TikuOS, its design, and how to get involved.</p>
+    </section>
+
+    <section>
+      <h2>General</h2>
+
+      <div class="faq-item">
+        <p class="faq-q">What is TikuOS?</p>
+        <p class="faq-a">TikuOS is an open-source operating system designed for low-power embedded devices. It targets microwatt computers that need to run for years on a coin cell battery or indefinitely on harvested energy.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">What does "Tiku" mean?</p>
+        <p class="faq-a">Tiku is derived from a word meaning "small" or "tiny" &mdash; reflecting the project's focus on intelligence embedded into everyday objects.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">How is TikuOS different from other embedded operating systems?</p>
+        <p class="faq-a">We designed TikuOS from scratch to interact with the physical world, work alongside AI agents that both use and program it, and sustain long-term operation. Every part of the operating system and the hardware is a file under a path such as <code>/sys</code>, <code>/dev</code>, <code>/proc</code> or <code>/data</code>, so agents and people interact with a board the same way.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">What license is TikuOS released under?</p>
+        <p class="faq-a">TikuOS is fully open source under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Hardware &amp; Compatibility</h2>
+
+      <div class="faq-item">
+        <p class="faq-q">What hardware does TikuOS support?</p>
+        <p class="faq-a">TikuOS {{version}} runs on {{boards_count}} boards in {{families_count}} chip families, from a 16-bit MSP430 with FRAM to RISC-V ESP32 parts. <a href="support-platforms.html">Boards</a> has the table.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">What communication technologies does TikuOS support?</p>
+        <p class="faq-a">Wi-Fi and Bluetooth on the ESP32 parts, Bluetooth and 802.15.4 on the nRF54L, and Wi-Fi on the Pico 2 W. The kits carry IPv4 with TCP and UDP, TLS 1.3 and 1.2, MQTT 3.1.1 and HTTPS.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">Can TikuOS run on battery-free devices?</p>
+        <p class="faq-a">Yes. TikuOS is designed for devices powered by energy harvesting &mdash; solar, RF, thermal, or mechanical &mdash; and can operate indefinitely without a battery.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Getting Started</h2>
+
+      <div class="faq-item">
+        <p class="faq-q">How do I get started with TikuOS?</p>
+        <p class="faq-a">Visit the <a href="getting-started.html">Getting Started</a> page for setup instructions, or browse the source code on <a href="https://github.com/tikuos">GitHub</a>.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">Is there documentation available?</p>
+        <p class="faq-a"><a href="getting-started.html">Getting Started</a>, <a href="architecture.html">Architecture</a> and the <a href="api.html">API Reference</a> are on this site. In the tree, a directory's <code>AGENTS.md</code> says how that subsystem works.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Contributing</h2>
+
+      <div class="faq-item">
+        <p class="faq-q">How can I contribute to TikuOS?</p>
+        <p class="faq-a">We welcome contributions of all kinds &mdash; code, documentation, bug reports, and hardware ports. Start by exploring the <a href="https://github.com/tikuos">GitHub repository</a>, opening an issue, or submitting a pull request.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">Who maintains TikuOS?</p>
+        <p class="faq-a">TikuOS is maintained by <a href="https://ambuj.se/">Professor Ambuj Varshney</a> and the WEISER Research Group, building on over a decade of research across three continents.</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">Where can I report bugs or request features?</p>
+        <p class="faq-a">Please use the <a href="https://github.com/tikuos/tikuOS/issues">GitHub issue tracker</a> to report bugs or suggest new features.</p>
+      </div>
+    </section>

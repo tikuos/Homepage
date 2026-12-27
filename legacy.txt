@@ -1,0 +1,3 @@
+# Pages whose text predates the pinned release, one file name per line.
+# Findings of the names, version, signatures and prose checks on a page
+# listed here are printed and do not fail the check; make strict fails them.

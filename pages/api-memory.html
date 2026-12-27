@@ -1,0 +1,236 @@
+<!--
+title: Memory Management API
+description: Arenas, pools, the persistent key-value store, memory protection, tier allocators and hibernate and resume.
+menu: api-memory
+accent: amber
+-->
+    <p class="crumb"><a href="api.html">API Reference</a> / Memory Management</p>
+    <div class="module-banner">Module · Memory Management</div>
+
+    <section>
+      <h2>Memory Management</h2>
+      <p>The kernel has no heap. It provides arenas, pools, write-back caches and a persistent key-value store, each over a buffer the caller provides or a reservation the tier allocator carves from SRAM, NVM, HIFRAM or PSRAM. Durable memory is FRAM on MSP430, RRAM on nRF54L and MRAM on RA8P1; on the other ports it is SRAM mirrored to NVM. Where the port has a protection unit, durable memory is read-only outside an unlock window.</p>
+      <p>In a build with worker threads, the allocators, the persistent store and the tier calls refuse a call from a worker thread, returning an error or <code>NULL</code>.</p>
+      <p>Header: <code>kernel/memory/tiku_mem.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Initialization</h2>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_mem_init()</code></td><td>Brings up the region registry, then the platform's memory setup (which restores a mirrored durable image), then protection of durable memory, then moves persist cells to this image's layout. The boot sequence calls it before any other memory call.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Error Codes</h2>
+<pre><code>typedef enum {
+    TIKU_MEM_OK            =  0,  /* Success                                */
+    TIKU_MEM_ERR_INVALID   = -1,  /* Invalid argument                       */
+    TIKU_MEM_ERR_NOMEM     = -2,  /* Out of memory                          */
+    TIKU_MEM_ERR_FULL      = -3,  /* No free metadata record or store slot  */
+    TIKU_MEM_ERR_NOT_FOUND = -4,  /* No such key, record, span or region    */
+    TIKU_MEM_ERR_IO        = -5,  /* A durable write or its flush failed    */
+    TIKU_MEM_ERR_BUSY      = -6   /* Live objects, a tracked descriptor or
+                                     a reclaim job block the call           */
+} tiku_mem_err_t;</code></pre>
+    </section>
+
+    <section>
+      <h2>Memory Tiers</h2>
+<pre><code>typedef enum {
+    TIKU_MEM_SRAM   = 0,  /* Volatile working memory                      */
+    TIKU_MEM_NVM    = 1,  /* Persistent, slower writes; requested by name */
+    TIKU_MEM_AUTO   = 2,  /* OS selects SRAM or HIFRAM, and PSRAM last
+                             with TIKU_MEM_ALLOW_EXTERNAL; never NVM      */
+    TIKU_MEM_HIFRAM = 3,  /* Upper FRAM bank (FR5994, large model)        */
+    TIKU_MEM_PSRAM  = 4   /* External PSRAM, volatile; present while its
+                             driver keeps it attached                     */
+} tiku_mem_tier_t;</code></pre>
+    </section>
+
+    <section>
+      <h2>Arena Allocator</h2>
+      <p>Bump-pointer allocator: hand out aligned memory from a fixed buffer, reset all allocations at once. There is no individual free operation.</p>
+
+<pre><code>typedef struct {
+    uint8_t              *buf;        /* Backing buffer                    */
+    tiku_mem_arch_size_t  capacity;   /* Buffer size in bytes              */
+    tiku_mem_arch_size_t  offset;     /* Current bump-pointer position     */
+    tiku_mem_arch_size_t  peak;       /* Lifetime high-water mark          */
+    tiku_mem_arch_size_t  count;      /* Allocations since last reset      */
+    tiku_mem_arch_size_t  fail;       /* Refused allocations (no room)     */
+    uint8_t               id;         /* Caller label, 0 when none given   */
+    uint8_t               active;     /* Non-zero if initialized           */
+    tiku_mem_tier_t       tier;       /* Tier the backing came from        */
+    tiku_mem_backing_t    backing;    /* Private; never copy a live arena  */
+    const uint8_t        *claim_base; /* Region claim from create, or NULL */
+} tiku_arena_t;</code></pre>
+
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_arena_create(arena, buf, size, id)</code></td><td>Initialize over a caller-provided buffer with region validation.</td></tr>
+        <tr><td><code>tiku_arena_create_raw(arena, buf, size)</code></td><td>Initializes without the region registry: the arena claims nothing, has id 0 and is marked SRAM tier whatever the buffer.</td></tr>
+        <tr><td><code>tiku_arena_alloc(arena, size)</code></td><td>Allocates aligned memory that is not zeroed. Returns <code>NULL</code> if the arena is full or the arguments are invalid.</td></tr>
+        <tr><td><code>tiku_arena_reset(arena)</code></td><td>Reset offset to zero. O(1). Preserves peak statistics.</td></tr>
+        <tr><td><code>tiku_arena_secure_reset(arena)</code></td><td>Zero all memory, then reset. O(n).</td></tr>
+        <tr><td><code>tiku_arena_stats(arena, stats)</code></td><td>Snapshot of usage statistics.</td></tr>
+        <tr><td><code>tiku_arena_destroy(arena)</code></td><td>Releases an empty arena's tier reservation or region claim. A reset alone keeps the backing.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Pool Allocator</h2>
+      <p>Fixed-size block allocator with an embedded freelist. O(1) allocation and free; zero per-block metadata overhead.</p>
+
+<pre><code>typedef struct {
+    uint8_t              *buf;          /* Backing buffer                   */
+    tiku_mem_arch_size_t  block_size;   /* Aligned block size in bytes      */
+    tiku_mem_arch_size_t  block_count;  /* Total number of blocks           */
+    void                 *free_head;    /* Head of embedded freelist        */
+    tiku_mem_arch_size_t  used_count;   /* Currently allocated blocks       */
+    tiku_mem_arch_size_t  peak_count;   /* Lifetime high-water mark         */
+    uint8_t               id;           /* Caller label, 0 when none given  */
+    uint8_t               active;       /* Non-zero if initialized          */
+    uint8_t               nvm;          /* Non-zero: NVM-tier backing       */
+    tiku_mem_tier_t       tier;         /* Tier the backing came from       */
+    tiku_mem_arch_size_t  fail;         /* Refused allocations (exhausted)  */
+    tiku_mem_backing_t    backing;      /* Private; never copy a live pool  */
+    uint8_t               reset_failed; /* Freelist broken; reset again     */
+} tiku_pool_t;</code></pre>
+
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_pool_create(pool, buf, block_size, block_count, id)</code></td><td>Initializes a pool over a caller-provided buffer. The block size is rounded up to the platform alignment and to at least a pointer. The region registry is not consulted.</td></tr>
+        <tr><td><code>tiku_pool_create_raw(pool, buf, block_size, block_count)</code></td><td>The same, with id 0.</td></tr>
+        <tr><td><code>tiku_pool_create_nvm(pool, buf, block_size, block_count, id)</code></td><td>A pool over NVM-tier memory; its freelist is written through <code>tiku_tier_nvm_write()</code>.</td></tr>
+        <tr><td><code>tiku_pool_alloc(pool)</code></td><td>Pop a block from the freelist. Returns <code>NULL</code> if empty.</td></tr>
+        <tr><td><code>tiku_pool_free(pool, ptr)</code></td><td>Returns a block. Refuses, with <code>TIKU_MEM_ERR_INVALID</code>, a pointer outside the buffer, off a block boundary, or already free.</td></tr>
+        <tr><td><code>tiku_pool_reset(pool)</code></td><td>Return all blocks to the freelist. O(n).</td></tr>
+        <tr><td><code>tiku_pool_stats(pool, stats)</code></td><td>Snapshot of usage statistics.</td></tr>
+        <tr><td><code>tiku_pool_destroy(pool)</code></td><td>Releases a pool with no allocated blocks.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Region Registry</h2>
+      <p>Platform memory map management and overlap detection. <code>tiku_arena_create()</code> uses it to check that a buffer lies in one SRAM or NVM region and to claim the range; a claim that overlaps another is refused. Pool constructors do not consult it.</p>
+
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_region_init(table, count)</code></td><td>Register platform memory regions.</td></tr>
+        <tr><td><code>tiku_region_contains(ptr, size, type)</code></td><td>Check if a range falls within a region of the expected type.</td></tr>
+        <tr><td><code>tiku_region_claim(ptr, size, owner_id)</code></td><td>Claim a memory range for a subsystem.</td></tr>
+        <tr><td><code>tiku_region_unclaim(ptr)</code></td><td>Release a previously claimed range.</td></tr>
+        <tr><td><code>tiku_region_get_type(ptr, out_type)</code></td><td>Look up the region type for an address.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Persistent NVM Key-Value Store</h2>
+      <p>Stores named values in NVM that survive power cycles. Each key maps to a caller-provided buffer in an NVM region; a read copies into SRAM, and a write opens the NVM window itself. The store holds at most 16 entries with keys of at most 7 characters. A single durable variable is declared with <code>TIKU_PERSIST_CELL</code>, and a value that changes often with <code>TIKU_PERSIST_RING</code>.</p>
+
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_persist_init(store)</code></td><td>Initialize the store and recover valid entries from NVM.</td></tr>
+        <tr><td><code>tiku_persist_register(store, key, fram_buf, capacity)</code></td><td>Register an NVM buffer under a key.</td></tr>
+        <tr><td><code>tiku_persist_read(store, key, buf, buf_size, out_len)</code></td><td>Read a value into an SRAM buffer.</td></tr>
+        <tr><td><code>tiku_persist_write(store, key, data, data_len)</code></td><td>Write a value from SRAM into NVM.</td></tr>
+        <tr><td><code>tiku_persist_delete(store, key)</code></td><td>Delete an entry.</td></tr>
+        <tr><td><code>tiku_persist_wear_check(store, key, write_count)</code></td><td>Returns 1 once the key's write count reaches the wear threshold, 0 below it or where the medium states no limit, or a negative error.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>MPU (Memory Protection Unit)</h2>
+      <p>Protects durable memory from stray writes. Where the port enforces it, durable memory is readable and executable but not writable; code that writes it unlocks, writes and locks again. The API presents the three segments of the MSP430 MPU, and the other ports map their own mechanism onto that model. On MSP430 a write outside the window is dropped without a report unless the violation NMI is enabled. The nRF54L, RP2350, Ambiq and RA8P1 ports and the ESP32-C5, C6, P4 and S31 ports take a fault. The STM32N6 and ESP32-C61 ports enforce nothing.</p>
+
+<pre><code>typedef enum { TIKU_MPU_SEG1, TIKU_MPU_SEG2, TIKU_MPU_SEG3 } tiku_mpu_seg_t;
+
+typedef enum {
+    TIKU_MPU_READ    = 0x01,
+    TIKU_MPU_WRITE   = 0x02,
+    TIKU_MPU_EXEC    = 0x04,
+    TIKU_MPU_RD_WR   = 0x03,
+    TIKU_MPU_RD_EXEC = 0x05,
+    TIKU_MPU_ALL     = 0x07
+} tiku_mpu_perm_t;</code></pre>
+
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_mpu_init()</code></td><td>Initialize the MPU with default NVM protection.</td></tr>
+        <tr><td><code>tiku_mpu_set_permissions(seg, perm)</code></td><td>Set permissions on one segment.</td></tr>
+        <tr><td><code>tiku_mpu_unlock_nvm()</code></td><td>Unlock NVM for writing. Returns the saved state to be restored later.</td></tr>
+        <tr><td><code>tiku_mpu_lock_nvm(saved)</code></td><td>Flushes durable writes, then restores the saved state. On a port that mirrors durable memory to NVM, this flush commits the window's writes. <code>tiku_mpu_lock_nvm_status(saved)</code> does the same and returns <code>TIKU_MEM_ERR_IO</code> when the flush fails.</td></tr>
+        <tr><td><code>tiku_mpu_scoped_write(fn, ctx)</code></td><td>Execute <code>fn</code> with NVM unlocked and interrupts disabled.</td></tr>
+        <tr><td><code>tiku_mpu_enable_violation_nmi()</code></td><td>On MSP430, arms the violation NMI, whose handler latches the violated segment; without it a blocked write is dropped unreported. The other ports are unchanged.</td></tr>
+        <tr><td><code>tiku_mpu_get_violation_flags()</code></td><td>Non-zero once a violation has been recorded since the last clear. The encoding is the port's: on MSP430 bit n−1 is segment n. Returns 0 on a port that records none.</td></tr>
+        <tr><td><code>tiku_mpu_clear_violation_flags()</code></td><td>Clear all violation flags.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Tier Allocator</h2>
+      <p>Creates arenas and pools over a reservation in a named tier: SRAM, NVM, HIFRAM or PSRAM. NVM-tier memory is read through a pointer and written with <code>tiku_tier_nvm_write()</code>; a direct store faults where the medium is programmed in pages. Application code that needs working memory calls <code>tiku_mem_arena_create()</code> or <code>tiku_mem_pool_create()</code>, which choose the tier.</p>
+
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_tier_init()</code></td><td>Wires the tier backing on the first call; later calls return at once. The boot sequence calls it on the ports with a carved NVM region; on MSP430 the first user calls it.</td></tr>
+        <tr><td><code>tiku_tier_arena_create(arena, tier, size, id)</code></td><td>Create a tier-backed arena.</td></tr>
+        <tr><td><code>tiku_tier_pool_create(pool, tier, block_size, block_count, id)</code></td><td>Create a tier-backed pool.</td></tr>
+        <tr><td><code>tiku_tier_get(ptr, out_tier)</code></td><td>Query which tier a pointer belongs to.</td></tr>
+        <tr><td><code>tiku_tier_stats(tier, stats)</code></td><td>Usage statistics for a tier's backing pool.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Write-Back Cache</h2>
+      <p>Pairs an SRAM working copy with an NVM backing. Reads and writes use the SRAM copy; a dirty region is written to NVM when the caller flushes it. On the ports where the kernel runs NVM sync points, it also flushes the regions at a pace the medium's endurance allows, before a sleep that loses SRAM and before a reset it starts. MSP430 has no sync points: the caller flushes. The cache saves the energy of NVM writes and the wear of media that have an endurance limit.</p>
+
+<pre><code>typedef struct {
+    uint8_t              *sram_cache;
+    uint8_t              *fram_backing;
+    tiku_mem_arch_size_t  size;
+    uint8_t               dirty;
+    uint8_t               active;
+} tiku_cached_region_t;</code></pre>
+
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_cache_create(region, fram_addr, sram_buf, size)</code></td><td>Create a cached region.</td></tr>
+        <tr><td><code>tiku_cache_get(region)</code></td><td>Get the SRAM pointer (marks dirty).</td></tr>
+        <tr><td><code>tiku_cache_mark_dirty(region)</code></td><td>Explicitly mark as dirty.</td></tr>
+        <tr><td><code>tiku_cache_flush(region)</code></td><td>Flush one region to NVM.</td></tr>
+        <tr><td><code>tiku_cache_flush_all()</code></td><td>Flushes every dirty region in one unlock window. Call it before a sleep that loses SRAM.</td></tr>
+        <tr><td><code>tiku_cache_reload(region)</code></td><td>Reload SRAM from NVM.</td></tr>
+        <tr><td><code>tiku_cache_destroy(region)</code></td><td>Removes the region from the table without flushing it; call <code>tiku_cache_flush()</code> first to keep the changes.</td></tr>
+        <tr><td><code>tiku_cache_get_count()</code></td><td>Number of registered cached regions.</td></tr>
+        <tr><td><code>tiku_cache_get_region(index)</code></td><td>Get a cached region by index.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Process Memory Context</h2>
+      <p>Binds an SRAM arena, an NVM arena, an optional HIFRAM arena and up to 4 cached regions to a process identifier. The memory is released when the owner calls <code>tiku_proc_mem_destroy()</code>; a process exit does not release it.</p>
+
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_proc_mem_create(pmem, pid, tier, sram_size, nvm_size)</code></td><td>Creates the context's SRAM and NVM arenas from the tier allocator; a size of 0 skips that arena. With <code>TIKU_MEM_AUTO</code> each arena comes from its own tier; any other tier holds both.</td></tr>
+        <tr><td><code>tiku_proc_mem_destroy(pmem)</code></td><td>Flushes and destroys the attached cached regions, then resets and releases the arenas. Memory allocated through the context is invalid afterwards.</td></tr>
+        <tr><td><code>tiku_proc_alloc(pmem, tier, size)</code></td><td>Allocate within a process context.</td></tr>
+        <tr><td><code>tiku_proc_mem_attach_cache(pmem, region)</code></td><td>Attach a cached region to the context.</td></tr>
+        <tr><td><code>tiku_proc_mem_stats(pmem, tier, stats)</code></td><td>Stats for a process arena.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Hibernate / Resume</h2>
+      <p><code>tiku_mem_hibernate()</code> flushes the write-back caches to NVM and writes a marker; a failed flush skips the marker. On each boot the application calls <code>tiku_mem_resume()</code>, which returns <code>TIKU_MEM_OK</code> and reloads the cached regions when the buffer holds a valid marker, and <code>TIKU_MEM_ERR_NOT_FOUND</code> otherwise. Nothing clears the marker: every later boot reads as a warm resume until the application overwrites the buffer.</p>
+
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_mem_hibernate(fram_buf, timestamp)</code></td><td>Flush caches and write the hibernate marker to NVM.</td></tr>
+        <tr><td><code>tiku_mem_resume(fram_buf, marker_out)</code></td><td>Check for a warm resume and reload caches if the marker is valid.</td></tr>
+        <tr><td><code>tiku_mem_hibernate_reset()</code></td><td>Clears the SRAM registration; the marker in NVM stays. Test use only.</td></tr>
+      </table>
+    </section>

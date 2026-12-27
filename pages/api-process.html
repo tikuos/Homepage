@@ -1,0 +1,256 @@
+<!--
+title: Process &amp; Scheduler API
+description: Event-driven cooperative processes, protothreads, local continuations, typed channels and the scheduler loop.
+menu: api-process
+accent: violet
+-->
+    <p class="crumb"><a href="api.html">API Reference</a> / Process &amp; Scheduler</p>
+    <div class="module-banner">Module · Process &amp; Scheduler</div>
+
+    <section>
+      <h2>Process &amp; Scheduler</h2>
+      <p>TikuOS runs cooperative, event-driven processes built on protothreads: stackless threads whose saved state is one <code>lc_t</code> (2 bytes, or 1 with <code>TIKU_LC_COMPACT</code>). Processes exchange events through one queue of 32 entries (<code>TIKU_QUEUE_SIZE</code>) and through typed channels. When no event is queued, no timer is due and no worker thread is ready, the scheduler calls the idle hook; <code>tiku_sched_init()</code> installs the port's idle entry as the hook. A build with <code>TIKU_THREADS_ENABLE=1</code> adds preemptive worker threads beside the processes (<code>kernel/threads/</code>; not on MSP430 or STM32N6).</p>
+      <p>Headers: <code>kernel/process/tiku_process.h</code>, <code>kernel/process/tiku_proto.h</code>, <code>kernel/process/tiku_lc.h</code>, <code>kernel/scheduler/tiku_sched.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Process Management</h2>
+      <p class="muted">Header: <code>kernel/process/tiku_process.h</code></p>
+
+      <h3>Types</h3>
+<pre><code>typedef struct tiku_process {
+    struct tiku_process *next;      /* Next process in linked list          */
+    const char *name;               /* Human-readable process name          */
+    PT_THREAD((*thread)(struct pt *, tiku_event_t,
+                        tiku_event_data_t));  /* Process thread function    */
+    struct pt pt;                   /* Protothread control state            */
+    uint8_t is_running;             /* Non-zero if process is active        */
+    uint8_t generation;             /* Fresh-instance tag for queued events */
+#if TIKU_PROCESS_OBSERVERS_ENABLE
+    uint32_t instance;              /* Non-wrapping dispatch lifetime       */
+#endif
+    void *local;                    /* Per-process local state, or NULL     */
+    /* Observability */
+    tiku_process_state_t state;     /* Current process state                */
+    int8_t pid;                     /* Registry index (-1 = unregistered)   */
+    uint16_t sram_used;             /* Self-declared SRAM bytes (advisory)  */
+    uint16_t fram_used;             /* Self-declared bytes outside SRAM     */
+    tiku_clock_time_t start_time;   /* Tick count when process started      */
+    uint16_t wake_count;            /* Thread calls since the last start    */
+    const void *mem_arena;          /* Attached tiku_arena_t or NULL        */
+    /* Supervision */
+    uint8_t  restart;               /* tiku_restart_policy_t; 0 = NEVER     */
+    uint8_t  exit_reason;           /* tiku_exit_reason_t; set at exit      */
+    uint8_t  restart_burst;         /* Restarts in the current window       */
+    uint16_t restart_total;         /* Lifetime restarts                    */
+    tiku_clock_time_t restart_at;   /* Tick of the last restart             */
+    tiku_event_data_t init_data;    /* INIT payload, replayed on restart    */
+#if TIKU_PROCESS_RESOURCES_ENABLE
+    const struct tiku_process_resources *resources;  /* Static bindings     */
+#endif
+} tiku_process_t;
+
+typedef struct tiku_channel {
+    uint8_t *buf;                   /* Pointer to message storage           */
+    uint8_t  msg_size;              /* Size of each message in bytes        */
+    uint8_t  capacity;              /* Maximum number of messages           */
+    volatile uint8_t head;          /* Index of oldest message              */
+    volatile uint8_t count;         /* Number of messages in channel        */
+} tiku_channel_t;</code></pre>
+
+      <h3>System Events</h3>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_EVENT_INIT</code></td><td>0x01</td><td>Sent to a process when it starts; data is the start argument</td></tr>
+        <tr><td><code>TIKU_EVENT_EXIT</code></td><td>0x02</td><td>Exit request; the process acts on it</td></tr>
+        <tr><td><code>TIKU_EVENT_CONTINUE</code></td><td>0x03</td><td>Posted by <code>tiku_process_resume()</code> to a stopped process</td></tr>
+        <tr><td><code>TIKU_EVENT_POLL</code></td><td>0x04</td><td>Queued by <code>tiku_process_poll()</code></td></tr>
+        <tr><td><code>TIKU_EVENT_EXITED</code></td><td>0x05</td><td>Broadcast when a process has exited; data is the process</td></tr>
+        <tr><td><code>TIKU_EVENT_FORCE_EXIT</code></td><td>0x06</td><td>Exit without running the body</td></tr>
+        <tr><td><code>TIKU_EVENT_USER</code></td><td>0x10</td><td>First application event id; application ids run from 0x10 to 0x87</td></tr>
+        <tr><td><code>TIKU_EVENT_TIMER</code></td><td>0x88</td><td>Timer expired; data is the timer</td></tr>
+        <tr><td><code>TIKU_EVENT_GPIO</code></td><td>0x89</td><td>GPIO edge; data packs the port and the pin</td></tr>
+        <tr><td><code>TIKU_EVENT_VFS</code></td><td>0x8A</td><td>A watched VFS node changed; data is the node</td></tr>
+        <tr><td><code>TIKU_EVENT_IPC</code></td><td>0x8B</td><td>IPC queues to inspect; in a build with <code>TIKU_IPC_ENABLE=1</code></td></tr>
+      </table>
+
+      <h3>Process Declaration Macros</h3>
+
+      <h4>TIKU_PROCESS(name, strname)</h4>
+      <p>Declare and define a process with no local storage.</p>
+<pre><code>TIKU_PROCESS(blink_process, "Blink");</code></pre>
+
+      <h4>TIKU_PROCESS_WITH_LOCAL(name, strname, local_type)</h4>
+      <p>Declare a process with typed local storage. A static instance of <code>local_type</code> is allocated and wired into the process struct at compile time. The storage is static: a restarted process sees the values it left.</p>
+<pre><code>struct my_state { uint16_t counter; uint8_t flag; };
+TIKU_PROCESS_WITH_LOCAL(my_proc, "my process", struct my_state);</code></pre>
+
+      <h4>TIKU_PROCESS_TYPED(name, strname, local_type)</h4>
+      <p>Like <code>TIKU_PROCESS_WITH_LOCAL</code> but also generates a type-safe accessor function <code>name_local()</code>.</p>
+<pre><code>struct sensor_state { uint16_t reading; uint8_t count; };
+TIKU_PROCESS_TYPED(sensor_proc, "sensor", struct sensor_state);
+
+TIKU_PROCESS_THREAD(sensor_proc, ev, data) {
+    struct sensor_state *s = sensor_proc_local();  /* fully type-safe */
+    ...
+}</code></pre>
+
+      <h4>TIKU_LOCAL(type)</h4>
+      <p>Access the current process's local storage with a cast. Place above <code>TIKU_PROCESS_BEGIN()</code>.</p>
+<pre><code>TIKU_PROCESS_THREAD(my_proc, ev, data) {
+    struct my_state *s = TIKU_LOCAL(struct my_state);
+    TIKU_PROCESS_BEGIN();
+    ...
+}</code></pre>
+
+      <h3>Thread Control Macros</h3>
+      <table class="api-table">
+        <tr><th>Macro</th><th>Description</th></tr>
+        <tr><td><code>TIKU_PROCESS_THREAD(name, ev, data)</code></td><td>Declare a process thread function</td></tr>
+        <tr><td><code>TIKU_PROCESS_BEGIN()</code></td><td>Start the protothread block</td></tr>
+        <tr><td><code>TIKU_PROCESS_END()</code></td><td>End the protothread block</td></tr>
+        <tr><td><code>TIKU_PROCESS_YIELD()</code></td><td>Yield to other processes</td></tr>
+        <tr><td><code>TIKU_PROCESS_YIELD_UNTIL(cond)</code></td><td>Returns to the scheduler at least once, then continues on the first event for which <code>cond</code> is true.</td></tr>
+        <tr><td><code>TIKU_PROCESS_WAIT_EVENT()</code></td><td>Wait for any event</td></tr>
+        <tr><td><code>TIKU_PROCESS_WAIT_EVENT_UNTIL(cond)</code></td><td>Returns to the scheduler at least once, then continues on the first event for which <code>cond</code> is true.</td></tr>
+        <tr><td><code>TIKU_PROCESS_EXIT()</code></td><td>Exit the current process</td></tr>
+        <tr><td><code>TIKU_PROCESS_CURRENT()</code></td><td>Pointer to the currently running process</td></tr>
+        <tr><td><code>TIKU_THIS()</code></td><td>Alias for <code>TIKU_PROCESS_CURRENT()</code></td></tr>
+      </table>
+
+      <h4>TIKU_AUTOSTART_PROCESSES(...)</h4>
+      <p>Defines the NULL-terminated array <code>tiku_autostart_processes</code>, which <code>tiku_sched_loop()</code> starts before it dispatches the first event. Use it once in an image.</p>
+<pre><code>TIKU_AUTOSTART_PROCESSES(&amp;proc_a, &amp;proc_b);</code></pre>
+
+      <h3>Channel Macros</h3>
+
+      <h4>TIKU_CHANNEL_DECLARE(name, type, depth)</h4>
+      <p>Declare a typed, fixed-size message queue with generated inline accessors: <code>name_init()</code>, <code>name_put(&amp;msg)</code>, <code>name_get(&amp;msg)</code>. The message size and the depth are each from 1 to 255.</p>
+<pre><code>TIKU_CHANNEL_DECLARE(sensor_ch, struct sensor_msg, 4);
+
+sensor_ch_init();
+sensor_ch_put(&amp;msg);
+sensor_ch_get(&amp;msg);</code></pre>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_process_init()</code></td><td>Resets the process list, the event queue and the pid registry. <code>tiku_sched_init()</code> calls it during boot, before interrupts are enabled; application code does not call it.</td></tr>
+        <tr><td><code>tiku_process_start(p, data)</code></td><td>Starts a process: resets its protothread, links it into the process list and posts <code>TIKU_EVENT_INIT</code> with <code>data</code>. When the queue has no room, the process receives the event by a direct call. Does nothing for a process that is running.</td></tr>
+        <tr><td><code>tiku_process_exit(p)</code></td><td>Stops and unlinks the process and drops its queued events, its timers and its VFS watches, then broadcasts <code>TIKU_EVENT_EXITED</code> with the process as data. A process with a restart policy starts again at once. Does nothing for a process that is not running.</td></tr>
+        <tr><td><code>tiku_process_post(p, ev, data)</code></td><td>Posts an event; <code>TIKU_PROCESS_BROADCAST</code> targets every running process. Returns 1 when posted and 0 when refused. The queue holds 32 events. An event in the application range (0x10 to 0x87) is accepted while fewer than 28 are queued; the last 4 slots are kept for system events. Callable from an interrupt handler.</td></tr>
+        <tr><td><code>tiku_process_run()</code></td><td>Dequeue and dispatch one event. Returns 0 when the queue is empty.</td></tr>
+        <tr><td><code>tiku_process_poll(p)</code></td><td>Queues a <code>TIKU_EVENT_POLL</code> for <code>p</code>, behind the events already queued. A poll already pending for <code>p</code> absorbs the new one. When the queue is full the request is dropped and counted (<code>tiku_process_queue_dropped()</code>).</td></tr>
+        <tr><td><code>tiku_process_is_running(p)</code></td><td>Check if a process is currently running.</td></tr>
+        <tr><td><code>tiku_process_queue_space()</code></td><td>Free slots in the event queue. A post in the application range needs more than 4 (<code>TIKU_QUEUE_RESERVE</code>) free.</td></tr>
+        <tr><td><code>tiku_process_queue_full()</code></td><td>Non-zero if the event queue is full.</td></tr>
+        <tr><td><code>tiku_process_queue_empty()</code></td><td>Non-zero if the event queue is empty.</td></tr>
+        <tr><td><code>tiku_process_queue_length()</code></td><td>Number of pending events in the queue.</td></tr>
+        <tr><td><code>tiku_autostart_start(processes)</code></td><td>Starts each process in a NULL-terminated array with NULL data. A process that held the CPU when the hang detector reset the board is skipped for this boot.</td></tr>
+      </table>
+
+      <h3>Channel Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_channel_init(ch, buf, msg_size, capacity)</code></td><td>Initialize a channel with caller-provided storage.</td></tr>
+        <tr><td><code>tiku_channel_put(ch, msg)</code></td><td>Put a message into the channel. Returns 1 on success, 0 if full. Callable from an interrupt handler.</td></tr>
+        <tr><td><code>tiku_channel_get(ch, out)</code></td><td>Pop a message. Returns 1 on success, 0 if empty. Callable from an interrupt handler.</td></tr>
+        <tr><td><code>tiku_channel_is_empty(ch)</code></td><td>Non-zero if the channel is empty.</td></tr>
+        <tr><td><code>tiku_channel_free(ch)</code></td><td>Number of free message slots remaining.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Protothreads</h2>
+      <p class="muted">Header: <code>kernel/process/tiku_proto.h</code></p>
+      <p>Stackless threads built on local continuations. A protothread's state is one <code>lc_t</code>: 2 bytes, or 1 byte in a build with <code>TIKU_LC_COMPACT</code>. Protothreads let you write blocking-style code without a dedicated stack.</p>
+
+      <h3>Types</h3>
+<pre><code>struct pt {
+    lc_t lc;    /* Local continuation state */
+};</code></pre>
+
+      <h3>Return Codes</h3>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>PT_WAITING</code></td><td>0</td><td>Thread is waiting for a condition</td></tr>
+        <tr><td><code>PT_YIELDED</code></td><td>1</td><td>Thread has yielded</td></tr>
+        <tr><td><code>PT_EXITED</code></td><td>2</td><td>Thread has exited</td></tr>
+        <tr><td><code>PT_ENDED</code></td><td>3</td><td>Thread has ended normally</td></tr>
+      </table>
+
+      <h3>Macros</h3>
+      <table class="api-table">
+        <tr><th>Macro</th><th>Description</th></tr>
+        <tr><td><code>PT_INIT(pt)</code></td><td>Initialize a protothread control structure. Call before first use.</td></tr>
+        <tr><td><code>PT_THREAD(name_args)</code></td><td>Declare a protothread function.</td></tr>
+        <tr><td><code>PT_BEGIN(pt)</code></td><td>Marks the beginning of a protothread. Code above it runs on every call; place it above every other <code>PT_*</code> macro of the body.</td></tr>
+        <tr><td><code>PT_END(pt)</code></td><td>Mark the end of a protothread. Must be the last statement.</td></tr>
+        <tr><td><code>PT_WAIT_UNTIL(pt, condition)</code></td><td>Block until condition becomes true.</td></tr>
+        <tr><td><code>PT_WAIT_WHILE(pt, cond)</code></td><td>Block while condition is true.</td></tr>
+        <tr><td><code>PT_WAIT_THREAD(pt, thread)</code></td><td>Wait for a child protothread to complete.</td></tr>
+        <tr><td><code>PT_SPAWN(pt, child, thread)</code></td><td>Initialize and wait for a child protothread.</td></tr>
+        <tr><td><code>PT_RESTART(pt)</code></td><td>Restart the protothread from the beginning.</td></tr>
+        <tr><td><code>PT_EXIT(pt)</code></td><td>Exit the protothread immediately.</td></tr>
+        <tr><td><code>PT_YIELD(pt)</code></td><td>Voluntarily yield execution.</td></tr>
+        <tr><td><code>PT_YIELD_UNTIL(pt, cond)</code></td><td>Yields at least once, even when <code>cond</code> already holds, then continues on a call where <code>cond</code> is true.</td></tr>
+        <tr><td><code>PT_SCHEDULE(f)</code></td><td>Non-zero if the protothread is still running.</td></tr>
+      </table>
+
+<pre><code>PT_THREAD(my_thread(struct pt *pt, int data))
+{
+    PT_BEGIN(pt);
+    /* thread code */
+    PT_END(pt);
+}</code></pre>
+    </section>
+
+    <section>
+      <h2>Local Continuations</h2>
+      <p class="muted">Header: <code>kernel/process/tiku_lc.h</code></p>
+      <p>Low-level mechanism that captures and restores a function's execution state. Foundation for protothreads — most code should use the protothread API instead of touching LCs directly.</p>
+
+      <h3>Types</h3>
+<pre><code>typedef uint16_t lc_t;   /* uint8_t in a build with TIKU_LC_COMPACT */</code></pre>
+
+      <h3>Macros</h3>
+      <table class="api-table">
+        <tr><th>Macro</th><th>Description</th></tr>
+        <tr><td><code>LC_INIT(s)</code></td><td>Initialize a local continuation variable.</td></tr>
+        <tr><td><code>LC_RESUME(s)</code></td><td>Resume from a saved continuation point.</td></tr>
+        <tr><td><code>LC_SET(s)</code></td><td>Save the current execution position.</td></tr>
+        <tr><td><code>LC_END(s)</code></td><td>End the local continuation block.</td></tr>
+        <tr><td><code>LC_RESET(s)</code></td><td>Reset the continuation (alias for <code>LC_INIT</code>).</td></tr>
+        <tr><td><code>LC_IS_RESUMED(s)</code></td><td>Non-zero if the continuation has been set.</td></tr>
+      </table>
+      <p class="muted"><strong>Note:</strong> <code>LC_SET</code> cannot be used inside another switch statement. Each <code>LC_SET</code> in a function must be on a different line. With <code>TIKU_LC_COMPACT</code> every <code>LC_SET</code> must sit on file line 255 or lower; a line above the limit fails to compile.</p>
+    </section>
+
+    <section>
+      <h2>Scheduler</h2>
+      <p class="muted">Header: <code>kernel/scheduler/tiku_sched.h</code></p>
+      <p>Top-level event loop. Initializes the process system, software timers, and the hardware timer, then dispatches events until stopped. It calls the idle hook when no event is queued, no timer is due and no worker thread is ready.</p>
+
+      <h3>Types</h3>
+<pre><code>typedef void (*tiku_sched_idle_hook_t)(void);</code></pre>
+
+      <h3>Constants</h3>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_SCHED_RUNNING</code></td><td>0</td><td>Scheduler is running normally</td></tr>
+        <tr><td><code>TIKU_SCHED_STOPPED</code></td><td>1</td><td>Scheduler has been asked to stop</td></tr>
+      </table>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_sched_init()</code></td><td>Initializes the process system, the hardware timer and the software timers, and installs the port's <code>TIKU_CPU_IDLE_LIGHT</code> entry as the idle hook. The boot sequence calls it once, after <code>tiku_clock_init()</code>.</td></tr>
+        <tr><td><code>tiku_sched_start(p, data)</code></td><td>Start a process through the scheduler. Wrapper around <code>tiku_process_start()</code>.</td></tr>
+        <tr><td><code>tiku_sched_run_once()</code></td><td>Runs one pass: the calls worker threads queued for the kernel, then one event. Returns 1 if a worker's call ran or an event was dequeued, 0 if neither.</td></tr>
+        <tr><td><code>tiku_sched_loop()</code></td><td>Runs the main loop until <code>tiku_sched_stop()</code>. Starts the autostart processes, enables interrupts and arms the hang detector, then dispatches events; when none is pending it gives the CPU to a ready worker thread or calls the idle hook.</td></tr>
+        <tr><td><code>tiku_sched_stop()</code></td><td>Stop the scheduler loop. Causes <code>tiku_sched_loop()</code> to return on the next iteration.</td></tr>
+        <tr><td><code>tiku_sched_has_pending()</code></td><td>Non-zero when the event queue is non-empty, a software timer is due, or a worker's call into the kernel is queued. A timer armed for a future deadline is not pending work.</td></tr>
+        <tr><td><code>tiku_sched_set_idle_hook(hook)</code></td><td>Sets the idle hook; <code>NULL</code> clears it. Set it after <code>tiku_sched_init()</code>, which installs the port's idle entry over a hook set earlier. The scheduler calls the hook inside an atomic section, with interrupts masked.</td></tr>
+        <tr><td><code>tiku_sched_notify()</code></td><td>The tick hook: polls the timer process when a timer exists and wakes the kernel thread. The ports' tick interrupt handlers call it. Another interrupt handler with work for a process posts that process an event with <code>tiku_process_post()</code>.</td></tr>
+      </table>
+    </section>

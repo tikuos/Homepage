@@ -1,0 +1,99 @@
+<!--
+title: CPU &amp; Watchdog API
+description: Watchdog configuration, blocking delays and LED helpers of the CPU layer.
+menu: api-cpu
+accent: red
+-->
+    <p class="crumb"><a href="api.html">API Reference</a> / CPU &amp; Watchdog</p>
+    <div class="module-banner">Module · CPU &amp; Watchdog</div>
+
+    <section>
+      <h2>CPU &amp; Watchdog</h2>
+      <p>This module holds the watchdog timer, blocking delays and helpers for the board LEDs. Each is implemented through the HAL (<code>hal/tiku_watchdog_hal.h</code>, <code>hal/tiku_common_hal.h</code>), which selects the port's code under <code>arch/&lt;family&gt;/</code>.</p>
+      <p>Headers: <code>kernel/cpu/tiku_watchdog.h</code>, <code>kernel/cpu/tiku_common.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Watchdog Timer</h2>
+      <p class="muted">Header: <code>kernel/cpu/tiku_watchdog.h</code></p>
+      <p>In <strong>watchdog mode</strong> the CPU is reset if the watchdog is not kicked within the configured timeout. The timeout is set by a divider (64, 512, 8192 or 32768): about 2 ms, 16 ms, 250 ms and 1 s on a 32 kHz clock. On MSP430 the clock source (ACLK or SMCLK) also sets the timeout, and an <strong>interval mode</strong> delivers a periodic interrupt in place of a reset. The other ports have watchdog mode alone: configuring interval mode there turns the watchdog off.</p>
+
+      <h3>Types</h3>
+<pre><code>typedef enum {
+    TIKU_WDT_MODE_WATCHDOG,   /* Reset on timeout                  */
+    TIKU_WDT_MODE_INTERVAL    /* Periodic interrupt; MSP430 only   */
+} tiku_wdt_mode_t;
+
+typedef enum {
+    TIKU_WDT_SRC_SMCLK,
+    TIKU_WDT_SRC_ACLK
+} tiku_wdt_clk_t;
+
+typedef uint16_t tiku_wdt_interval_t;
+/* Values: TIKU_WDT_INTERVAL_64, TIKU_WDT_INTERVAL_512,
+ *         TIKU_WDT_INTERVAL_8192, TIKU_WDT_INTERVAL_32768 */</code></pre>
+      <p>Each port defines these types in its directory under <code>arch/</code>; the enumerators' numeric values are the port's.</p>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_watchdog_init()</code></td><td>Programs the watchdog with the stored configuration: watchdog mode, ACLK and the 32768 divider (about 1 s) until <code>tiku_watchdog_config()</code> changes it.</td></tr>
+        <tr><td><code>tiku_watchdog_config(mode, clk, interval, start_held, kick_on_start)</code></td><td>Stores the configuration and programs the watchdog. The call reports nothing: on a port without interval mode, a request for it turns the watchdog off, so check <code>tiku_watchdog_mode_supported(mode)</code> first. <code>kick_on_start</code> is used on MSP430 alone.</td></tr>
+        <tr><td><code>tiku_watchdog_kick()</code></td><td>Kick (reset) to prevent a timeout. The kick is also a check-in with the hang detector.</td></tr>
+        <tr><td><code>tiku_watchdog_pause()</code></td><td>Pause the watchdog.</td></tr>
+        <tr><td><code>tiku_watchdog_resume()</code></td><td>Resume the watchdog.</td></tr>
+        <tr><td><code>tiku_watchdog_resume_with_kick()</code></td><td>Resume with an immediate kick.</td></tr>
+        <tr><td><code>tiku_watchdog_off()</code></td><td>Disable entirely; <code>tiku_watchdog_on()</code> arms it again.</td></tr>
+        <tr><td><code>tiku_watchdog_mode_supported(mode)</code></td><td>Non-zero if the port has the mode.</td></tr>
+        <tr><td><code>tiku_watchdog_is_on()</code></td><td>Non-zero while the watchdog is armed, paused or not.</td></tr>
+        <tr><td><code>tiku_watchdog_kicks()</code></td><td>Kicks since boot.</td></tr>
+        <tr><td><code>tiku_watchdog_mode_str()</code></td><td>Returns <code>"watchdog"</code> or <code>"interval"</code>.</td></tr>
+        <tr><td><code>tiku_watchdog_get_mode()</code></td><td>Returns the current <code>tiku_wdt_mode_t</code>.</td></tr>
+        <tr><td><code>tiku_watchdog_get_clk()</code></td><td>Returns the current <code>tiku_wdt_clk_t</code>.</td></tr>
+        <tr><td><code>tiku_watchdog_get_interval()</code></td><td>Returns the current <code>tiku_wdt_interval_t</code>.</td></tr>
+      </table>
+
+      <h3>VFS Integration</h3>
+      <p>The watchdog is exposed via the VFS under <code>/sys/watchdog/</code> so it can be inspected and reconfigured from the shell without recompiling:</p>
+      <table class="api-table">
+        <tr><th>Path</th><th>Read</th><th>Write</th></tr>
+        <tr><td><code>/sys/watchdog/mode</code></td><td><code>"watchdog"</code> or <code>"interval"</code></td><td><code>"watchdog"</code> or <code>"interval"</code></td></tr>
+        <tr><td><code>/sys/watchdog/clock</code></td><td><code>"aclk"</code> or <code>"smclk"</code></td><td><code>"aclk"</code> or <code>"smclk"</code></td></tr>
+        <tr><td><code>/sys/watchdog/interval</code></td><td><code>64</code>, <code>512</code>, <code>8192</code>, or <code>32768</code></td><td>Same values (divider)</td></tr>
+        <tr><td><code>/sys/watchdog/kick</code></td><td>Not readable (<code>TIKU_VFS_EACCES</code>)</td><td>Any write kicks the timer</td></tr>
+        <tr><td><code>/sys/watchdog/enabled</code></td><td><code>1</code> while the watchdog is armed, <code>0</code> while it is off</td><td>Turns the watchdog on or off</td></tr>
+        <tr><td><code>/sys/watchdog/kicks</code></td><td>Kicks since boot</td><td>Not writable</td></tr>
+      </table>
+      <p>A write to <code>mode</code>, <code>clock</code> or <code>interval</code> calls <code>tiku_watchdog_config()</code> with the other parameters unchanged and kicks the watchdog. A write to <code>kick</code> calls <code>tiku_watchdog_kick()</code>, and a write to <code>enabled</code> turns the watchdog on or off. These writes need the system capability, which a remote shell does not hold. A mode the port does not support is refused with <code>TIKU_VFS_EINVAL</code>.</p>
+    </section>
+
+    <section>
+      <h2>Common Utilities</h2>
+      <p class="muted">Header: <code>kernel/cpu/tiku_common.h</code></p>
+      <p>A blocking delay and the LED names of earlier releases. The <code>tiku_common_led*</code> names are macros that forward to the indexed <code>tiku_led_*</code> API: LED1 is index 0 and LED2 is index 1. New code uses the indexed API.</p>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Name</th><th>Description</th></tr>
+        <tr><td><code>tiku_common_delay_ms(ms)</code></td><td>Busy-wait in milliseconds; no other process runs during it.</td></tr>
+        <tr><td><code>tiku_common_led1_init()</code></td><td>Initialize LED1 hardware.</td></tr>
+        <tr><td><code>tiku_common_led2_init()</code></td><td>Initialize LED2 hardware.</td></tr>
+        <tr><td><code>tiku_common_led1_on()</code> / <code>led1_off()</code> / <code>led1_toggle()</code></td><td>LED1 control.</td></tr>
+        <tr><td><code>tiku_common_led2_on()</code> / <code>led2_off()</code> / <code>led2_toggle()</code></td><td>LED2 control.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Indexed LED Interface</h2>
+      <p class="muted">Header: <code>interfaces/led/tiku_led.h</code></p>
+      <p>Board-independent, index-based LED API. The board sets the number of LEDs with <code>TIKU_BOARD_LED_COUNT</code>, from 0 (the default) to 4. A call with an index the board does not have does nothing.</p>
+
+      <h3>Functions</h3>
+<pre><code>uint8_t tiku_led_count(void);      /* board LED count              */
+void    tiku_led_init(uint8_t idx);  /* init LED idx (0-based)      */
+void    tiku_led_on(uint8_t idx);
+void    tiku_led_off(uint8_t idx);
+void    tiku_led_toggle(uint8_t idx);
+void    tiku_led_init_all(void);   /* init every board LED at once */</code></pre>
+      <p>A board LED has a VFS node, <code>/dev/led0</code> to <code>/dev/led3</code>. A write of <code>1</code>, <code>0</code> or <code>t</code> turns the LED on, off or toggles it. A read returns the state the last VFS write left; a direct <code>tiku_led_*()</code> call does not update it.</p>
+    </section>

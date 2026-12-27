@@ -1,0 +1,229 @@
+<!--
+title: Virtual Filesystem API
+description: The namespace for peripherals, system state, configuration and processes as readable and writable paths.
+menu: api-vfs
+accent: pink
+-->
+    <p class="crumb"><a href="api.html">API Reference</a> / Virtual Filesystem</p>
+    <div class="module-banner">Module · Virtual Filesystem</div>
+
+    <section>
+      <h2>Virtual Filesystem</h2>
+      <p>The VFS presents the system as paths: peripherals, OS state, processes, configuration and the files in <code>/data</code>. The core tree is static: each node holds handler functions that implement <code>read</code> and <code>write</code> for its resource. Providers mount subtrees at boot. <code>/data</code> is a dynamic directory served by the file store: a write creates a file and <code>tiku_vfs_unlink()</code> removes one.</p>
+      <p>The shell (<code>read</code>, <code>ls</code>, <code>write</code>) and application code use the same calls, so what the shell reads or sets on a running system a process reads or sets in C.</p>
+      <p>Headers: <code>kernel/vfs/tiku_vfs.h</code>, <code>kernel/vfs/tiku_vfs_tree.h</code>, <code>kernel/process/tiku_proc_vfs.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Core API</h2>
+      <p class="muted">Header: <code>kernel/vfs/tiku_vfs.h</code></p>
+
+      <h3>Types</h3>
+<pre><code>typedef enum {
+    TIKU_VFS_DIR,
+    TIKU_VFS_FILE
+} tiku_vfs_type_t;
+
+typedef int (*tiku_vfs_read_fn)(char *buf, size_t max);
+typedef int (*tiku_vfs_write_fn)(const char *buf, size_t len);
+
+typedef struct tiku_vfs_node {
+    const char                   *name;        /* Path component                  */
+    tiku_vfs_type_t               type;        /* DIR or FILE                     */
+    tiku_vfs_read_fn              read;        /* NULL if not readable            */
+    tiku_vfs_write_fn             write;       /* NULL if not writable            */
+    const struct tiku_vfs_node   *children;    /* For DIR: child array            */
+    uint8_t                       child_count; /* For DIR: child count            */
+    const tiku_vfs_desc_t        *desc;        /* Type descriptor; NULL = untyped */
+    const struct tiku_vfs_dynops *dyn;         /* Dynamic children; NULL = static */
+    tiku_vfs_cap_t                req_cap;     /* Capability a writer must hold;
+                                                  0 leaves the node open          */
+} tiku_vfs_node_t;
+
+typedef void (*tiku_vfs_list_fn)(const tiku_vfs_node_t *node, void *ctx);</code></pre>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_vfs_init(root)</code></td><td>Publishes the root node and clears every boot mount; <code>NULL</code> publishes no tree. <code>tiku_vfs_tree_init()</code> calls it.</td></tr>
+        <tr><td><code>tiku_vfs_resolve(path)</code></td><td>Finds a node by absolute path, matching static children and mounts. Runs of slashes and a trailing slash are skipped. Returns <code>NULL</code> for a NULL or relative path, a missing component, a file in mid-path, or when no tree is published.</td></tr>
+        <tr><td><code>tiku_vfs_read(path, buf, max)</code></td><td>Reads a file by path. Returns the bytes left in <code>buf</code>, at most <code>max</code>, or a negative status: <code>TIKU_VFS_ENOENT</code> when nothing matches, <code>TIKU_VFS_EACCES</code> for a node that is not a readable file, or the handler's status.</td></tr>
+        <tr><td><code>tiku_vfs_read_node(node, buf, max)</code></td><td>Reads a node the caller already holds, with the same return values.</td></tr>
+        <tr><td><code>tiku_vfs_write(path, data, len)</code></td><td>Writes a file by path. Returns <code>TIKU_VFS_OK</code> (0), or a negative status: <code>TIKU_VFS_ENOENT</code>, <code>TIKU_VFS_EACCES</code> for a node that is not writable, <code>TIKU_VFS_EPERM</code> when the caller lacks the node's capability, <code>TIKU_VFS_EINVAL</code>, or the handler's status. A successful write notifies the node's watchers.</td></tr>
+        <tr><td><code>tiku_vfs_list(path, callback, ctx)</code></td><td>Lists a directory: static children and mounts first, then a dynamic directory's files. Returns 0, or a negative status. A dynamic child's node is valid only during the callback.</td></tr>
+        <tr><td><code>tiku_vfs_unlink(path)</code></td><td>Removes a file of a dynamic directory such as <code>/data</code>.</td></tr>
+        <tr><td><code>tiku_vfs_mount(parent, node)</code></td><td>Attaches a subtree under the directory at <code>parent</code>. Code outside the kernel adds its nodes this way.</td></tr>
+        <tr><td><code>tiku_vfs_notify(node)</code></td><td>Tells the node's watchers that it changed. Callable from an interrupt handler.</td></tr>
+      </table>
+
+      <h3>Example: Read a Path</h3>
+<pre><code>const tiku_vfs_node_t *n = tiku_vfs_resolve("/sys/mem/free");
+if (n != NULL) {
+    char buf[32];
+    int len = tiku_vfs_read_node(n, buf, sizeof(buf));
+    if (len &gt;= 0) { /* buf holds len bytes */ }
+}
+
+/* Or by path: */
+char buf[32];
+int len = tiku_vfs_read("/sys/mem/free", buf, sizeof(buf));
+if (len &lt; 0) { /* a TIKU_VFS_* status */ }</code></pre>
+
+      <h3>Example: List a Directory</h3>
+<pre><code>#include &lt;shell/tiku_shell_io.h&gt;    /* SHELL_PRINTF, in a build with the shell */
+
+static void print_entry(const tiku_vfs_node_t *node, void *ctx) {
+    const char *perm = (node-&gt;read &amp;&amp; node-&gt;write) ? "rw"
+                     : node-&gt;read                  ? "r-"
+                     : node-&gt;write                 ? "-w" : "--";
+    SHELL_PRINTF("  %s %s%s\n", perm, node-&gt;name,
+                 node-&gt;type == TIKU_VFS_DIR ? "/" : "");
+}
+
+tiku_vfs_list("/dev", print_entry, NULL);</code></pre>
+    </section>
+
+    <section>
+      <h2>Tree Initialization</h2>
+      <p class="muted">Header: <code>kernel/vfs/tiku_vfs_tree.h</code></p>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_vfs_tree_init(config)</code></td><td>Assembles the core tree (<code>/sys</code>, <code>/dev</code>, <code>/proc</code>, <code>/data</code>) and the providers in <code>config</code>; <code>NULL</code> selects the core tree alone. Returns <code>TIKU_VFS_OK</code> or a negative status, and publishes no root on failure. The boot sequence calls it after hardware and process initialization. A later call rebuilds the namespace without repeating hardware initialization.</td></tr>
+      </table>
+      <p>A stock image does not call it directly: <code>main()</code> calls <code>tiku_boot_vfs_init()</code>, which fills the configuration with the nodes of the shell, the services and the drivers. <code>/sys/boot/count</code> reports the boots since the durable boot record was first written; the tree increments the record at each boot, and there is no setter.</p>
+
+      <h3>Process VFS</h3>
+      <p class="muted">Header: <code>kernel/process/tiku_proc_vfs.h</code></p>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_proc_vfs_get()</code></td><td>Builds and returns the <code>/proc</code> directory node in static storage. The mounted <code>/proc</code> is the copy <code>tiku_vfs_tree_init()</code> took: a process registered afterwards has a directory only in a build that refreshes it (<code>TIKU_PROCESS_RESOURCES_ENABLE</code>).</td></tr>
+        <tr><td><code>tiku_proc_vfs_child_count()</code></td><td>Number of children under <code>/proc</code>: the fixed entries (count, queue, catalog, and wifi and threads when built) plus one per registered process.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Core node tree</h2>
+      <p>The paths below are in the core tree. Which of them a build has depends on the board and its options, the tree has more nodes than this list, and a write to some needs a capability that a remote shell does not hold. <code>ls</code> on a board shows what its build has.</p>
+<pre><code>/
+├── sys/
+│   ├── version              r-   OS version string
+│   ├── uptime               r-   seconds since boot
+│   ├── device/
+│   │   ├── name             rw   device name, kept across power cycles
+│   │   ├── mcu              r-   MCU name
+│   │   └── id, uid, version, build, board   r-
+│   ├── mem/
+│   │   ├── sram             r-   RAM size in bytes
+│   │   ├── nvm              r-   non-volatile memory size in bytes
+│   │   ├── kind             r-   NVM medium (FRAM, RRAM, MRAM, Flash)
+│   │   ├── free             r-   live stack headroom above the port's stack floor
+│   │   └── used             r-   sum of per-process SRAM allocation
+│   ├── cpu/
+│   │   └── freq             r-   clock frequency in Hz
+│   ├── power/
+│   │   ├── mode             r-   idle mode (LPM0, LPM3 or LPM4 on MSP430, WFI on
+│   │   │                         Cortex-M, off, custom)
+│   │   ├── policy           rw   idle policy: off, light, deep, deepest or custom
+│   │   ├── available        r-   the modes the port offers
+│   │   └── wake             r-   active wake sources
+│   ├── timer/
+│   │   ├── count            r-   active software timers
+│   │   ├── next             r-   ticks until next expiration
+│   │   ├── fired            r-   total expirations since boot
+│   │   └── list/{0..3}      r-   per-timer mode, remaining, interval
+│   ├── clock/
+│   │   └── ticks            r-   raw tick counter
+│   ├── watchdog/
+│   │   ├── mode             rw   "watchdog", or "interval" on MSP430
+│   │   ├── clock            rw   "aclk" or "smclk"
+│   │   ├── interval         rw   divider: 64, 512, 8192, or 32768
+│   │   ├── enabled          rw   1 while the watchdog is armed, 0 while it is off
+│   │   ├── kicks            r-   kicks since boot
+│   │   └── kick             -w   write any value to kick the timer
+│   ├── htimer/
+│   │   ├── now              r-   hardware timer counter
+│   │   └── scheduled        r-   1 if pending, 0 if idle
+│   ├── boot/
+│   │   ├── reason           r-   last reset cause
+│   │   ├── count            r-   boots since the boot record was first written
+│   │   ├── stage            r-   boot stage
+│   │   ├── rstiv            r-   reset-cause code, four hex digits (SYSRSTIV on
+│   │   │                         MSP430; mapped onto its codes elsewhere)
+│   │   ├── hang             r-   the process the hang detector caught before the
+│   │   │                         last reset, or "none"
+│   │   ├── clock/
+│   │   │   ├── mclk         r-   live MCLK frequency in Hz
+│   │   │   ├── smclk        r-   live SMCLK frequency in Hz
+│   │   │   ├── aclk         r-   live ACLK frequency in Hz
+│   │   │   └── fault        r-   clock fault flag (0 or 1)
+│   │   └── mpu/
+│   │       └── violations   r-   MPU segment violation flags (hex)
+│   └── sched/
+│       └── idle             r-   scheduler idle entry count
+├── dev/
+│   ├── led0 .. led3         rw   one per board LED (write 1, 0 or t to toggle)
+│   ├── btn0 .. btn3         r-   one per board button
+│   ├── console              rw   system console
+│   ├── null                 rw   data sink
+│   ├── zero                 r-   zero source
+│   ├── gpio/&lt;port&gt;/&lt;pin&gt;    rw   per-pin state (ports and pins per platform)
+│   ├── gpio_dir/&lt;port&gt;      r-   per-port pin directions
+│   ├── gpio_owner/&lt;port&gt;    r-   the owner of each claimed pin of the port
+│   ├── uart/
+│   │   ├── overruns         r-   UART overrun count since boot
+│   │   └── baud             r-   configured baud rate
+│   ├── adc/
+│   │   ├── temp             r-   on-chip temperature sensor
+│   │   └── battery          r-   battery voltage
+│   ├── i2c/scan             r-   list responding I2C addresses
+│   └── spi/config           r-   SPI mode, bit order, prescaler
+├── proc/
+│   ├── count                r-   registered processes, stopped ones included
+│   ├── queue/
+│   │   ├── length           r-   pending events in queue
+│   │   ├── space            r-   free event slots
+│   │   └── dropped          r-   posts and polls refused for lack of space
+│   ├── catalog/
+│   │   ├── count            r-   catalog entries (startable processes, running
+│   │   │                         or not)
+│   │   └── {0..7}/name      r-   catalog entry name
+│   └── {0..7}/              per-process directory
+│       ├── name             r-   process name
+│       ├── state            r-   running/ready/waiting/sleeping/stopped
+│       ├── pid              r-   numeric process id
+│       ├── sram_used        r-   SRAM bytes: declared plus an attached arena's use
+│       ├── fram_used        r-   bytes outside SRAM: declared plus an attached
+│       │                         arena's use
+│       ├── uptime           r-   seconds since start
+│       ├── wake_count       r-   times scheduled
+│       └── events           r-   pending events for this process
+└── data/                         files of the file store (created by a write,
+                                  removed by unlink)</code></pre>
+    </section>
+
+    <section>
+      <h2>Character Devices</h2>
+      <table class="api-table">
+        <tr><th>Path</th><th>Read</th><th>Write</th></tr>
+        <tr><td><code>/dev/console</code></td><td>Drains pending received bytes (non-blocking, returns 0 when idle)</td><td>Sends each byte to the console (<code>tiku_uart_putc()</code>, or the USB-serial-JTAG output in a <code>TIKU_CONSOLE_JTAG</code> build)</td></tr>
+        <tr><td><code>/dev/null</code></td><td>Always returns 0 bytes (EOF)</td><td>Accepts and silently discards all data</td></tr>
+        <tr><td><code>/dev/zero</code></td><td>Fills buffer with NUL bytes, returns buffer size</td><td>Not writable (<code>TIKU_VFS_EACCES</code>)</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Adding a New VFS Node</h2>
+      <ol>
+        <li>Write a read handler (and optionally a write handler). A read handler returns the full length of its text; a write handler returns <code>TIKU_VFS_OK</code> or a negative status, and its buffer is not NUL-terminated:
+<pre><code>static int my_read(char *buf, size_t max) {
+    return snprintf(buf, max, "%u\n", my_value);
+}</code></pre>
+        </li>
+        <li>Add the entry to the children table of the matching module under <code>kernel/vfs/tree/</code>:
+<pre><code>{ "my_node", TIKU_VFS_FILE, my_read, NULL, NULL, 0 },</code></pre>
+        </li>
+        <li>If the table is exported, raise its child-count macro in the module header; a <code>_Static_assert</code> beside the table catches a mismatch.</li>
+        <li>A value that must survive a power cycle is declared with <code>TIKU_PERSIST_CELL</code> and written through the cell calls, which open the NVM window themselves.</li>
+        <li>Code outside the kernel does not edit these tables: it hands a subtree to <code>tiku_vfs_tree_init()</code> in the boot configuration, or attaches it at startup with <code>tiku_vfs_mount(parent, node)</code>.</li>
+      </ol>
+    </section>

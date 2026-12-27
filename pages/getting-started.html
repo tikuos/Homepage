@@ -1,0 +1,109 @@
+<!--
+title: Getting Started
+description: Clone TikuOS, build it for a board, program the board and reach its shell, with a coding agent or by hand.
+menu: getting-started
+accent: blue
+-->
+<section>
+  <h2>Getting Started</h2>
+  <p>This page takes a clone of TikuOS to a board that answers at its shell. The first path has a coding agent do the build; the second is the same work by hand on two boards, the nRF54L15 DK and the MSP430 FR5994 LaunchPad. <a href="support-platforms.html">Boards</a> lists the others.</p>
+</section>
+
+<section>
+  <h2><span class="step-number">1</span> Clone the tree</h2>
+<pre><code>git clone --recurse-submodules https://github.com/tikuos/tikuOS.git
+cd tikuOS</code></pre>
+  <p>The clone brings the drivers as a submodule. The kits (networking, TLS, MQTT, sensors, maths) and the tinymcp library are repositories of their own, cloned into the tree when a build needs them:</p>
+<pre><code>git clone https://github.com/tikuos/tikukits.git
+git clone https://github.com/weiserlab/tinymcp tinymcp</code></pre>
+  <p>A build with <code>TIKU_MCP_ENABLE=1</code> stops and names the second command when <code>tinymcp/</code> is missing.</p>
+</section>
+
+<section>
+  <h2><span class="step-number">2</span> With a coding agent</h2>
+  <p>Start a coding agent (Claude Code, Codex or similar) at the root of the tree and ask for what you want:</p>
+<pre><code>claude      # or: codex
+&gt; Write a process that blinks LED 0 every second on the nRF54L15 and flash it
+&gt; Add a shell command that prints the battery voltage and test it on the FR5994</code></pre>
+  <p>The agent reads <code>AGENTS.md</code>, builds, flashes and tests, and shows you the commit before making it.</p>
+</section>
+
+<section>
+  <h2><span class="step-number">3</span> By hand</h2>
+  <p>A build names the chip with <code>MCU=</code> and the parts of the system it wants with flags. <code>TIKU_SHELL_ENABLE=1</code> adds the shell and <code>TIKU_SHELL_BASIC_ENABLE=1</code> the BASIC interpreter. The image is <code>main.elf</code> at the root of the tree.</p>
+
+  <h3>nRF54L15 DK</h3>
+  <p>The build uses <code>arm-none-eabi-gcc</code> from the path.</p>
+<pre><code>make MCU=nrf54l15 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1          # build
+make flash MCU=nrf54l15 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1    # build and program
+make monitor MCU=nrf54l15                                                # open the console</code></pre>
+  <p><code>make flash</code> programs the board through the DK's on-board J-Link, with <code>nrfutil</code> when it is on the path and with <code>JLinkExe</code> otherwise. With <code>nrfutil</code> the whole chip is erased first, <code>/data</code> included. <code>NRF_FLASH=jlink</code> selects <code>JLinkExe</code>.</p>
+
+  <h3>MSP430 FR5994 LaunchPad</h3>
+  <p>The build uses <code>msp430-elf-gcc</code> from the path and programs the board with <code>mspdebug</code>. The MSP430 has no BASIC.</p>
+<pre><code>make MCU=msp430fr5994 TIKU_SHELL_ENABLE=1          # build
+make flash MCU=msp430fr5994 TIKU_SHELL_ENABLE=1    # build and program
+make monitor MCU=msp430fr5994                      # open the console</code></pre>
+
+  <p><code>make monitor</code> finds the board's serial port and opens it with <code>picocom</code> or <code>screen</code>, at 9600 baud on the MSP430 and at 115200 baud on every other board. <code>PORT=</code> names the port when more than one board is attached.</p>
+
+  <div class="callout">
+    <strong>One image file.</strong> <code>main.elf</code> is the same file for every chip. Give <code>make flash</code> the <code>MCU=</code> and the flags of the build you mean to program.
+  </div>
+</section>
+
+<section>
+  <h2><span class="step-number">4</span> At the prompt</h2>
+  <p>The board prints a banner with the version, the chip and its memory, then the prompt. <code>help</code> lists the commands. Every part of the operating system and the hardware is a file, read and changed with shell commands:</p>
+<pre><code>tikuOS:/&gt; ls /sys
+tikuOS:/&gt; read /sys/cpu/freq
+tikuOS:/&gt; write /dev/led0 1
+tikuOS:/&gt; every 1 toggle /dev/led0</code></pre>
+  <p>On a board built with BASIC, <code>basic</code> opens the interpreter. Programs save to <code>/data</code> and survive a power cut:</p>
+<pre><code>tikuOS:/&gt; basic
+ok&gt; 10 FOR I = 1 TO 3
+ok&gt; 20 PRINT "hello "; I
+ok&gt; 30 NEXT I
+ok&gt; RUN</code></pre>
+</section>
+
+<section>
+  <h2><span class="step-number">5</span> A program in C</h2>
+  <p>The TikuOS API is one header, <code>tiku.h</code>. A process that blinks LED 0 once a second:</p>
+<pre><code>#include "tiku.h"
+
+TIKU_PROCESS(blink_process, "Blink");
+static struct tiku_timer timer;
+
+TIKU_PROCESS_THREAD(blink_process, ev, data)
+{
+    (void)data;
+    TIKU_PROCESS_BEGIN();
+    tiku_led_init(0);
+    tiku_timer_set_event(&amp;timer, TIKU_CLOCK_SECOND);
+    while (1) {
+        TIKU_PROCESS_WAIT_EVENT_UNTIL(ev == TIKU_EVENT_TIMER);
+        tiku_led_toggle(0);
+        tiku_timer_reset(&amp;timer);
+    }
+    TIKU_PROCESS_END();
+}
+TIKU_AUTOSTART_PROCESSES(&amp;blink_process);</code></pre>
+  <p>Save it as <code>blink.c</code> at the root of the tree and name it in <code>APPL_SRCS</code>. The build links it with the system, and the process starts at boot:</p>
+<pre><code>make MCU=nrf54l15 APPL_SRCS=blink.c          # build main.elf
+make flash MCU=nrf54l15 APPL_SRCS=blink.c    # build and program the board</code></pre>
+  <p>The same blink in BASIC, typed at the board or kept as a <code>.bas</code> file in <code>/data</code> and run with <code>basic run /data/blink.bas</code>:</p>
+<pre><code>10 LED 0, 2
+20 DELAY 1000
+30 GOTO 10</code></pre>
+</section>
+
+<section>
+  <h2>Where next</h2>
+  <ul>
+    <li><a href="support-platforms.html">Boards</a> for the other boards and what each needs.</li>
+    <li><a href="releases.html">Releases</a> for what changed and what to know before updating.</li>
+    <li><a href="api.html">API Reference</a> for processes, timers, the file namespace and memory.</li>
+    <li>The tree's <a href="https://github.com/tikuos/tikuOS/blob/main/AGENTS.md"><code>AGENTS.md</code></a> for the build flags, the tests and how a change lands.</li>
+  </ul>
+</section>

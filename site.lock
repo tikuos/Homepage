@@ -1,0 +1,9 @@
+{
+  "tikuos": {
+    "tag": "#sixthrelease",
+    "commit": "54e953bf537adde9f6741638e05c1872585cf0f8"
+  },
+  "tikukits": {
+    "commit": "224addcc2fdb6b846d6554a0309db6ef63b11d9c"
+  }
+}

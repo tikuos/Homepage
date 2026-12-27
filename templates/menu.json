@@ -1,0 +1,22 @@
+[
+  {"group": "Pages", "items": [
+    {"id": "index", "href": "index.html", "label": "Home"},
+    {"id": "getting-started", "href": "getting-started.html", "label": "Getting Started"},
+    {"id": "support-platforms", "href": "support-platforms.html", "label": "Boards"},
+    {"id": "releases", "href": "releases.html", "label": "Releases"},
+    {"id": "architecture", "href": "architecture.html", "label": "Architecture"},
+    {"id": "api", "href": "api.html", "label": "API Reference", "children": [
+      {"id": "api-process", "href": "api-process.html", "label": "Process &amp; Scheduler"},
+      {"id": "api-timers", "href": "api-timers.html", "label": "Timers &amp; Clock"},
+      {"id": "api-vfs", "href": "api-vfs.html", "label": "Virtual Filesystem"},
+      {"id": "api-memory", "href": "api-memory.html", "label": "Memory Management"},
+      {"id": "api-cpu", "href": "api-cpu.html", "label": "CPU &amp; Watchdog"}
+    ]},
+    {"id": "tiku-computers", "href": "tiku-computers.html", "label": "Tiku Computers"}
+  ]},
+  {"group": "Resources", "items": [
+    {"id": "github", "href": "https://github.com/tikuos", "label": "GitHub"},
+    {"id": "publications", "href": "publications.html", "label": "Publications"},
+    {"id": "faq", "href": "faq.html", "label": "Questions"}
+  ]}
+]

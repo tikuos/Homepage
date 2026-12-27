@@ -1,0 +1,37 @@
+{
+  "0.06": {
+    "text": [
+      "Nordic nRF54L, Renesas RA8P1, STM32N6 and the RISC-V ESP32-C5, C61, P4 and S31 join the MSP430, Ambiq Apollo and RP2350: 18 boards from seven chip families.",
+      "A board built with <code>TIKU_MCP_ENABLE=1</code> is an MCP server, and asks its owner before an agent reboots it or changes its power, clock or memory layout. Worker threads run on the second core of the ESP32-P4 and S31, and the processors of one board exchange messages. Wi-Fi and Bluetooth arrive on the ESP32 parts, Bluetooth and 802.15.4 on the nRF54L.",
+      "<code>/data</code> takes larger files and rename; a database works in place on FRAM, MRAM and RRAM; FAT32 volumes on SD cards are read. A POSIX library gives programs written for a computer files, directories, clocks and threads. The release fixes 41 reported defects in threads, timers, storage and the ports."
+    ]
+  },
+  "0.05": {
+    "text": [
+      "TikuOS runs on three architectures: 16-bit MSP430 FRAM parts, the Ambiq Apollo Cortex-M4F and M55 parts with MRAM, and the Cortex-M33 Raspberry Pi RP2350, seven boards in all. The MSP430FR5969 is dropped.",
+      "An IPv4 stack with TCP, UDP, DNS, NTP, ping and SLIP, a Wi-Fi driver for the CYW43439 of the Pico 2 W, TLS 1.3 and 1.2, an MQTT 3.1.1 client and HTTPS with certificate-chain verification. Tiku BASIC, an interpreter on the device with numeric and string variables, arrays, user functions and built-ins for JSON, HTTP and MQTT.",
+      "Preemptive worker threads run beside the cooperative kernel, each under a budget of cycles or joules. Memory is in tiers, with a <code>/data</code> file store that keeps configuration, BASIC programs and files across reboots and power cuts. A hang detector names the process that stopped answering and restarts the board into recovery."
+    ]
+  },
+  "0.04": {
+    "text": [
+      "The MSP430FR6989 LaunchPad gets an LCD subsystem for its on-board segment display, with an <code>lcd</code> shell command. The FR5994 LaunchPad builds with its SRAM regions merged into 8 KB and its 208 KB of upper FRAM in use. <code>MEMORY_MODEL=large</code> is a supported build, and <code>/sys/device</code> becomes a directory."
+    ]
+  },
+  "0.03": {
+    "text": [
+      "The shell becomes programmable: aliases kept in FRAM, recurring and one-shot jobs, rules that fire when a node of the file namespace changes, conditionals, loops and integer arithmetic, 20 new commands in all.",
+      "<code>tiku_bitbang</code>, a GPIO sequencer driven by the hardware timer, and <code>tiku_crit</code>, critical windows of bounded length, carry software UART, software SPI and infrared protocols on parts without the matching peripheral. The shell's power, GPIO and wake commands go through the hardware abstraction layer, and the file namespace moves into the kernel."
+    ]
+  },
+  "0.02": {
+    "text": [
+      "The shell moves into the kernel as a service. A boot sequence kept in FRAM is edited from the shell with <code>init</code>, command history survives power cycles, and processes are listed, stopped and resumed through <code>/proc</code>. GPIO, the ADC, sleep modes and wake sources are reached from the prompt."
+    ]
+  },
+  "0.01": {
+    "text": [
+      "The first release, for the MSP430 family with FRAM, tested on the MSP430FR5969 LaunchPad: cooperative processes built on protothreads, memory management that puts non-volatile memory first with write protection and FRAM persistence, and the TikuKits libraries for networking, machine learning, cryptography and signal processing."
+    ]
+  }
+}
