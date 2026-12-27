@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Virtual Filesystem API — TikuOS</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root { --text: #0b0b0c; --muted: #6b7280; --bg: #ffffff; --focus: #111; --border: #e5e7eb; --code-bg: #f6f7f9; --mod: #db2777; --mod-dark: #be185d; --mod-bg: #fdf2f8; --mod-border: #fbcfe8; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    body { margin: 0; padding: 2.5rem 1rem; color: var(--text); background: var(--bg); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Courier New", monospace; font-size: 0.88rem; line-height: 1.65; text-wrap: pretty; }
+    :focus-visible { outline: 1px dotted var(--focus); outline-offset: .2em; border-radius: 2px; }
+    .page-wrapper { max-width: 72rem; margin: 0 auto; }
+    .content-layout { display: flex; gap: 3rem; }
+    nav.sidebar { flex-shrink: 0; width: 11rem; position: sticky; top: 2rem; align-self: flex-start; }
+    nav.sidebar h2 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 .6em; padding-bottom: .35em; border-bottom: 1px solid var(--border); }
+    nav.sidebar ul { list-style: none; padding: 0; margin: 0 0 1.4em; }
+    nav.sidebar li { margin: 0; list-style: none; }
+    nav.sidebar a { display: block; padding: .3em 0; font-size: 0.82rem; color: var(--muted); text-decoration: none; transition: color .15s; }
+    nav.sidebar a:hover { color: var(--text); text-decoration: none; }
+    nav.sidebar a.active { color: var(--text); font-weight: 600; }
+    nav.sidebar .sub { padding-left: 0.8em; font-size: 0.78rem; }
+    main { flex: 1; min-width: 0; }
+    header { max-width: 72rem; margin: 0 auto 2.5rem; padding-bottom: 1.8rem; border-bottom: 1px solid var(--border); }
+    .header-row { display: flex; align-items: center; gap: 1.5rem; }
+    .logo { width: 4.5rem; height: 4.5rem; object-fit: contain; flex-shrink: 0; border-radius: 0.4rem; }
+    h1, h2, h3 { margin: 0 0 .6em; line-height: 1.15; }
+    p { margin: 0 0 1.3em; }
+    a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+    a:hover { text-decoration-style: dotted; }
+    .headline { font-family: "Chakra Petch", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; font-size: clamp(1.1rem, 2.2vw, 2.25rem); margin-bottom: .4em;}
+    .subtitle { font-size: 0.88rem; color: #3a3a3a; font-weight: 600; line-height: 1.5; margin: 0; }
+    .gradient-text { position: relative; display: block; color: #000; background: #fff; border: 1px solid #fff; overflow: hidden; isolation: isolate; }
+    .gradient-text::after { content: ""; position: absolute; inset: -40% -40%; background: linear-gradient(90deg, #565151, #d2caca); mix-blend-mode: screen; transform: rotate(0deg); animation: rotate 8s linear infinite; pointer-events: none; }
+    @keyframes rotate { to { transform: rotate(360deg); } }
+    section { margin-bottom: 2.2rem; }
+    section h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: .1em; color: var(--mod-dark); margin-bottom: .8em; border-bottom: 2px solid var(--mod); padding-bottom: .4em; }
+    section h3 { font-size: 0.88rem; margin: 1.6em 0 .6em; font-weight: 600; color: var(--mod-dark); }
+    section h4 { font-size: 0.83rem; margin: 1.2em 0 .5em; font-weight: 600; color: #374151; }
+    .module-banner { display: inline-flex; align-items: center; gap: 0.5em; background: var(--mod-bg); border: 1px solid var(--mod-border); border-left: 4px solid var(--mod); padding: 0.45em 0.9em; font-size: 0.78rem; font-weight: 600; color: var(--mod-dark); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 1em; }
+    .api-table th { color: var(--mod-dark); }
+    ul { padding-left: 1.1rem; margin: 0 0 1.2em; }
+    li { margin: .4rem 0; list-style: square; line-height: 1.6; }
+    .muted { color: var(--muted); }
+    pre { background: var(--code-bg); border: 1px solid var(--border); padding: 0.9em 1.1em; margin: 0 0 1.3em; font-size: 0.8rem; line-height: 1.55; overflow-x: auto; white-space: pre; }
+    code { background: var(--code-bg); padding: 0.1em 0.35em; border: 1px solid var(--border); font-size: 0.84em; }
+    pre code { background: none; padding: 0; border: none; font-size: inherit; }
+    .api-table { width: 100%; border-collapse: collapse; margin-bottom: 1.3em; font-size: 0.82rem; }
+    .api-table th, .api-table td { text-align: left; padding: 0.55em 0.8em; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .api-table th { font-weight: 600; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.05em; color: var(--muted); }
+    .api-table td:first-child { font-weight: 600; white-space: nowrap; }
+    .api-table td code { background: none; border: none; padding: 0; }
+    .crumb { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.8em; }
+    .crumb a { color: var(--muted); }
+    footer { max-width: 72rem; margin: 3rem auto 0; padding-top: 1.5rem; border-top: 1px solid var(--border); text-align: center; font-size: .78rem; color: var(--muted); }
+    @media (max-width: 700px) {  /* mobile-fix */
+      .headline { white-space: normal; word-break: break-word; }
+      .header-row { gap: 0.9rem; }
+      .logo { width: 3.2rem; height: 3.2rem; }
+
+      body { padding: 1.5rem 0.75rem; }
+      /* Keep the sidebar on the left on mobile rather than stacking it
+         above the content (the prior flex-direction: column rule). The
+         sidebar shrinks and its links downsize so the main column still
+         has room — same layout shape as desktop, just compacter. */
+      .content-layout { gap: 1rem; }
+      nav.sidebar { width: 7rem; }
+      nav.sidebar h2 { font-size: 0.65rem; margin-bottom: 0.4em; }
+      nav.sidebar a { font-size: 0.74rem; padding: 0.25em 0; word-break: break-word; }
+      nav.sidebar ul { margin-bottom: 1em; }
+    }
+      @media (max-width: 420px) {
+      body { padding: 1rem 0.6rem; font-size: 0.84rem; }
+      .header-row { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+      .logo { width: 2.6rem; height: 2.6rem; }
+      header { margin-bottom: 1.5rem; padding-bottom: 1.2rem; }
+      .headline { font-size: 1.05rem; letter-spacing: .02em; }
+      /* Phone-tight sidebar; content gets the rest. */
+      .content-layout { gap: 0.6rem; }
+      nav.sidebar { width: 5.5rem; }
+      nav.sidebar a { font-size: 0.7rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrapper">
+  <header>
+    <div class="header-row">
+      <img src="logo.jpeg" alt="TikuOS logo" class="logo" />
+      <div>
+        <h1 class="headline gradient-text">TikuOS: Simple. Ubiquitous. Intelligence, Everywhere.</h1>
+        <p class="subtitle">An open-source operating system for microwatt computers.<br>Deploy-and-forget embedded systems that run for years on a coin cell or indefinitely on harvested energy.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="content-layout">
+  <nav class="sidebar">
+    <h2>Pages</h2>
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="getting-started.html">Getting Started</a></li>
+      <li><a href="architecture.html">Architecture</a></li>
+      <li><a href="api.html">API Reference</a></li>
+      <li><a href="support-platforms.html">Supported Platforms</a></li>
+      <li><a href="tiku-computers.html">Tiku Computers</a></li>
+    </ul>
+    <h2>API Modules</h2>
+    <ul>
+      <li><a href="api-process.html" class="sub">Process &amp; Scheduler</a></li>
+      <li><a href="api-timers.html" class="sub">Timers &amp; Clock</a></li>
+      <li><a href="api-vfs.html" class="sub active">Virtual Filesystem</a></li>
+      <li><a href="api-memory.html" class="sub">Memory Management</a></li>
+      <li><a href="api-cpu.html" class="sub">CPU &amp; Watchdog</a></li>
+    </ul>
+    <h2>Resources</h2>
+    <ul>
+      <li><a href="https://github.com/tikuos">GitHub</a></li>
+      <li><a href="publications.html">Publications</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <p class="crumb"><a href="api.html">API Reference</a> / Virtual Filesystem</p>
+    <div class="module-banner">Module · Virtual Filesystem</div>
+
+    <section>
+      <h2>Virtual Filesystem</h2>
+      <p>The VFS is a static tree of named nodes that presents the entire system — peripherals, OS state, processes, and configuration — as readable/writable paths. There is no block storage and no inodes; each node holds handler functions that implement <code>read</code> and <code>write</code> in whatever way makes sense for that resource.</p>
+      <p>The same API is used by the shell (<code>cat</code>, <code>ls</code>, <code>write</code>) and application code. This means anything the shell can read or configure at runtime, a process can do programmatically with a few lines of C.</p>
+      <p>Headers: <code>kernel/vfs/tiku_vfs.h</code>, <code>kernel/vfs/tiku_vfs_tree.h</code>, <code>kernel/process/tiku_proc_vfs.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Core API</h2>
+      <p class="muted">Header: <code>kernel/vfs/tiku_vfs.h</code></p>
+
+      <h3>Types</h3>
+<pre><code>typedef enum {
+    TIKU_VFS_DIR,
+    TIKU_VFS_FILE
+} tiku_vfs_type_t;
+
+typedef int (*tiku_vfs_read_fn)(char *buf, size_t max);
+typedef int (*tiku_vfs_write_fn)(const char *buf, size_t len);
+
+typedef struct tiku_vfs_node {
+    const char                  *name;        /* Path component             */
+    tiku_vfs_type_t              type;        /* DIR or FILE                */
+    tiku_vfs_read_fn             read;        /* NULL if not readable       */
+    tiku_vfs_write_fn            write;       /* NULL if not writable       */
+    const struct tiku_vfs_node  *children;    /* For DIR: child array       */
+    uint8_t                      child_count; /* For DIR: number of children*/
+} tiku_vfs_node_t;
+
+typedef void (*tiku_vfs_list_fn)(const tiku_vfs_node_t *node, void *ctx);</code></pre>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_vfs_init(root)</code></td><td>Register the root node. All subsequent resolve/read/write calls walk from this root.</td></tr>
+        <tr><td><code>tiku_vfs_resolve(path)</code></td><td>Walk the tree to find a node by path. Returns <code>NULL</code> if not found. Handles leading/trailing/duplicate slashes.</td></tr>
+        <tr><td><code>tiku_vfs_read(path, buf, max)</code></td><td>Resolve <code>path</code> and invoke the file's read handler. Returns bytes written, or -1 on error.</td></tr>
+        <tr><td><code>tiku_vfs_write(path, data, len)</code></td><td>Resolve <code>path</code> and invoke the file's write handler. Returns 0 on success, -1 on error.</td></tr>
+        <tr><td><code>tiku_vfs_list(path, callback, ctx)</code></td><td>List children of a directory node. Calls <code>callback</code> once per child with user context.</td></tr>
+      </table>
+
+      <h3>Example: Read a Path</h3>
+<pre><code>const tiku_vfs_node_t *n = tiku_vfs_resolve("/sys/mem/free");
+if (n &amp;&amp; n-&gt;type == TIKU_VFS_FILE &amp;&amp; n-&gt;read) {
+    char buf[32];
+    int len = n-&gt;read(buf, sizeof(buf));
+    /* ... */
+}
+
+/* Or directly: */
+char buf[32];
+tiku_vfs_read("/sys/mem/free", buf, sizeof(buf));</code></pre>
+
+      <h3>Example: List a Directory</h3>
+<pre><code>static void print_entry(const tiku_vfs_node_t *node, void *ctx) {
+    const char *perm = (node-&gt;read &amp;&amp; node-&gt;write) ? "rw"
+                     : node-&gt;read                   ? "r-" : "--";
+    SHELL_PRINTF("  %s %s%s\n", perm, node-&gt;name,
+                 node-&gt;type == TIKU_VFS_DIR ? "/" : "");
+}
+
+tiku_vfs_list("/dev", print_entry, NULL);</code></pre>
+    </section>
+
+    <section>
+      <h2>Tree Initialization</h2>
+      <p class="muted">Header: <code>kernel/vfs/tiku_vfs_tree.h</code></p>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_vfs_tree_init()</code></td><td>Build and register the production VFS tree with <code>/sys</code>, <code>/dev</code>, and <code>/proc</code>. Call once during boot, after processes are registered. Internally unlocks the MPU to write FRAM-backed node arrays.</td></tr>
+        <tr><td><code>tiku_vfs_set_boot_count(count)</code></td><td>Set the boot count value exposed via <code>/sys/boot/count</code>. Call from the hibernate resume path after reading the marker.</td></tr>
+      </table>
+
+      <h3>Process VFS</h3>
+      <p class="muted">Header: <code>kernel/process/tiku_proc_vfs.h</code></p>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_proc_vfs_get()</code></td><td>Build and return the <code>/proc</code> directory node. Rebuilds per-pid directories from the process registry on each call.</td></tr>
+        <tr><td><code>tiku_proc_vfs_child_count()</code></td><td>Number of children under <code>/proc</code> (count + queue + catalog + one per registered process).</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Complete Node Tree</h2>
+      <p>All paths listed below are accessible via the shell (<code>cat</code>, <code>ls</code>, <code>write</code>) and programmatically via <code>tiku_vfs_read()</code> / <code>tiku_vfs_write()</code>.</p>
+<pre><code>/
+├── sys/
+│   ├── version              r-   OS version string
+│   ├── device               r-   MCU name
+│   ├── uptime               r-   seconds since boot
+│   ├── mem/
+│   │   ├── sram             r-   RAM size in bytes
+│   │   ├── nvm              r-   FRAM size in bytes
+│   │   ├── free             r-   live stack headroom (SP - BSS end)
+│   │   └── used             r-   sum of per-process SRAM allocation
+│   ├── cpu/
+│   │   └── freq             r-   clock frequency in Hz
+│   ├── power/
+│   │   ├── mode             r-   current LPM (off/LPM0/LPM3/LPM4)
+│   │   └── wake             r-   active wake sources
+│   ├── timer/
+│   │   ├── count            r-   active software timers
+│   │   ├── next             r-   ticks until next expiration
+│   │   ├── fired            r-   total expirations since boot
+│   │   └── list/{0..3}      r-   per-timer mode, remaining, interval
+│   ├── clock/
+│   │   └── ticks            r-   raw tick counter
+│   ├── watchdog/
+│   │   ├── mode             rw   "watchdog" or "interval"
+│   │   ├── clock            rw   "aclk" or "smclk"
+│   │   ├── interval         rw   divider: 64, 512, 8192, or 32768
+│   │   └── kick             -w   write any value to kick the timer
+│   ├── htimer/
+│   │   ├── now              r-   hardware timer counter
+│   │   └── scheduled        r-   1 if pending, 0 if idle
+│   ├── boot/
+│   │   ├── reason           r-   last reset cause
+│   │   ├── count            r-   hibernate boot counter
+│   │   ├── stage            r-   boot stage
+│   │   ├── rstiv            r-   raw SYSRSTIV hex value
+│   │   ├── clock/
+│   │   │   ├── mclk         r-   live MCLK frequency in Hz
+│   │   │   ├── smclk        r-   live SMCLK frequency in Hz
+│   │   │   ├── aclk         r-   live ACLK frequency in Hz
+│   │   │   └── fault        r-   clock fault flag (0 or 1)
+│   │   └── mpu/
+│   │       └── violations   r-   MPU segment violation flags (hex)
+│   └── sched/
+│       └── idle             r-   scheduler idle entry count
+├── dev/
+│   ├── led0                 rw   LED1 state (0, 1, t=toggle)
+│   ├── led1                 rw   LED2 state
+│   ├── console              rw   system console (UART)
+│   ├── null                 rw   data sink
+│   ├── zero                 r-   zero source
+│   ├── gpio/{1..4}/{0..7}   rw   per-pin state
+│   ├── gpio_dir/{1..4}      r-   per-port pin directions
+│   ├── uart/
+│   │   ├── overruns         r-   UART overrun count since boot
+│   │   └── baud             r-   configured baud rate
+│   ├── adc/
+│   │   ├── temp             r-   on-chip temperature sensor
+│   │   └── battery          r-   battery voltage
+│   ├── i2c/scan             r-   list responding I2C addresses
+│   └── spi/config           r-   SPI mode, bit order, prescaler
+└── proc/
+    ├── count                r-   number of active processes
+    ├── queue/
+    │   ├── length           r-   pending events in queue
+    │   └── space            r-   free event slots
+    ├── catalog/
+    │   ├── count            r-   available-but-not-started processes
+    │   └── {0..7}/name      r-   catalog entry name
+    └── {0..7}/              per-process directory
+        ├── name             r-   process name
+        ├── state            r-   running/ready/waiting/sleeping/stopped
+        ├── pid              r-   numeric process id
+        ├── sram_used        r-   SRAM bytes allocated
+        ├── fram_used        r-   FRAM bytes allocated
+        ├── uptime           r-   seconds since start
+        ├── wake_count       r-   times scheduled
+        └── events           r-   pending events for this process</code></pre>
+    </section>
+
+    <section>
+      <h2>Character Devices</h2>
+      <table class="api-table">
+        <tr><th>Path</th><th>Read</th><th>Write</th></tr>
+        <tr><td><code>/dev/console</code></td><td>Drains pending UART RX bytes (non-blocking, returns 0 when idle)</td><td>Sends each byte through <code>tiku_uart_putc()</code></td></tr>
+        <tr><td><code>/dev/null</code></td><td>Always returns 0 bytes (EOF)</td><td>Accepts and silently discards all data</td></tr>
+        <tr><td><code>/dev/zero</code></td><td>Fills buffer with NUL bytes, returns buffer size</td><td>Not writable (returns -1)</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Adding a New VFS Node</h2>
+      <ol>
+        <li>Write a read handler (and optionally a write handler):
+<pre><code>static int my_read(char *buf, size_t max) {
+    return snprintf(buf, max, "%u\n", my_value);
+}</code></pre>
+        </li>
+        <li>Add a <code>tiku_vfs_node_t</code> entry to the appropriate children array in <code>kernel/vfs/tiku_vfs_tree.c</code>:
+<pre><code>{ "my_node", TIKU_VFS_FILE, my_read, NULL, NULL, 0 },</code></pre>
+        </li>
+        <li>Update the parent directory's <code>child_count</code>.</li>
+        <li>If the node lives in FRAM (<code>.persistent</code> section), wrap writes in <code>tiku_mpu_unlock_nvm()</code> / <code>tiku_mpu_lock_nvm()</code>.</li>
+      </ol>
+    </section>
+  </main>
+  </div><!-- .content-layout -->
+  </div><!-- .page-wrapper -->
+
+  <footer>
+    &copy; 2025, <a href="https://ambuj.se/">Professor Ambuj Varshney</a>, WEISER Research Group &middot; <a href="https://github.com/tikuos">GitHub</a> &middot; Apache 2.0
+  </footer>
+</body>
+</html>

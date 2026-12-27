@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Process &amp; Scheduler API — TikuOS</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root { --text: #0b0b0c; --muted: #6b7280; --bg: #ffffff; --focus: #111; --border: #e5e7eb; --code-bg: #f6f7f9; --mod: #8b5cf6; --mod-dark: #6d28d9; --mod-bg: #f5f3ff; --mod-border: #ddd6fe; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    body { margin: 0; padding: 2.5rem 1rem; color: var(--text); background: var(--bg); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Courier New", monospace; font-size: 0.88rem; line-height: 1.65; text-wrap: pretty; }
+    :focus-visible { outline: 1px dotted var(--focus); outline-offset: .2em; border-radius: 2px; }
+    .page-wrapper { max-width: 72rem; margin: 0 auto; }
+    .content-layout { display: flex; gap: 3rem; }
+    nav.sidebar { flex-shrink: 0; width: 11rem; position: sticky; top: 2rem; align-self: flex-start; }
+    nav.sidebar h2 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 .6em; padding-bottom: .35em; border-bottom: 1px solid var(--border); }
+    nav.sidebar ul { list-style: none; padding: 0; margin: 0 0 1.4em; }
+    nav.sidebar li { margin: 0; list-style: none; }
+    nav.sidebar a { display: block; padding: .3em 0; font-size: 0.82rem; color: var(--muted); text-decoration: none; transition: color .15s; }
+    nav.sidebar a:hover { color: var(--text); text-decoration: none; }
+    nav.sidebar a.active { color: var(--text); font-weight: 600; }
+    nav.sidebar .sub { padding-left: 0.8em; font-size: 0.78rem; }
+    main { flex: 1; min-width: 0; }
+    header { max-width: 72rem; margin: 0 auto 2.5rem; padding-bottom: 1.8rem; border-bottom: 1px solid var(--border); }
+    .header-row { display: flex; align-items: center; gap: 1.5rem; }
+    .logo { width: 4.5rem; height: 4.5rem; object-fit: contain; flex-shrink: 0; border-radius: 0.4rem; }
+    h1, h2, h3 { margin: 0 0 .6em; line-height: 1.15; }
+    p { margin: 0 0 1.3em; }
+    a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+    a:hover { text-decoration-style: dotted; }
+    .headline { font-family: "Chakra Petch", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; font-size: clamp(1.1rem, 2.2vw, 2.25rem); margin-bottom: .4em;}
+    .subtitle { font-size: 0.88rem; color: #3a3a3a; font-weight: 600; line-height: 1.5; margin: 0; }
+    .gradient-text { position: relative; display: block; color: #000; background: #fff; border: 1px solid #fff; overflow: hidden; isolation: isolate; }
+    .gradient-text::after { content: ""; position: absolute; inset: -40% -40%; background: linear-gradient(90deg, #565151, #d2caca); mix-blend-mode: screen; transform: rotate(0deg); animation: rotate 8s linear infinite; pointer-events: none; }
+    @keyframes rotate { to { transform: rotate(360deg); } }
+    section { margin-bottom: 2.2rem; }
+    section h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: .1em; color: var(--mod-dark); margin-bottom: .8em; border-bottom: 2px solid var(--mod); padding-bottom: .4em; }
+    section h3 { font-size: 0.88rem; margin: 1.6em 0 .6em; font-weight: 600; color: var(--mod-dark); }
+    section h4 { font-size: 0.83rem; margin: 1.2em 0 .5em; font-weight: 600; color: #374151; }
+    .module-banner { display: inline-flex; align-items: center; gap: 0.5em; background: var(--mod-bg); border: 1px solid var(--mod-border); border-left: 4px solid var(--mod); padding: 0.45em 0.9em; font-size: 0.78rem; font-weight: 600; color: var(--mod-dark); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 1em; }
+    .api-table th { color: var(--mod-dark); }
+    ul { padding-left: 1.1rem; margin: 0 0 1.2em; }
+    li { margin: .4rem 0; list-style: square; line-height: 1.6; }
+    .muted { color: var(--muted); }
+    pre { background: var(--code-bg); border: 1px solid var(--border); padding: 0.9em 1.1em; margin: 0 0 1.3em; font-size: 0.8rem; line-height: 1.55; overflow-x: auto; white-space: pre; }
+    code { background: var(--code-bg); padding: 0.1em 0.35em; border: 1px solid var(--border); font-size: 0.84em; }
+    pre code { background: none; padding: 0; border: none; font-size: inherit; }
+    .api-table { width: 100%; border-collapse: collapse; margin-bottom: 1.3em; font-size: 0.82rem; }
+    .api-table th, .api-table td { text-align: left; padding: 0.55em 0.8em; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .api-table th { font-weight: 600; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.05em; color: var(--muted); }
+    .api-table td:first-child { font-weight: 600; white-space: nowrap; }
+    .api-table td code { background: none; border: none; padding: 0; }
+    .crumb { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.8em; }
+    .crumb a { color: var(--muted); }
+    footer { max-width: 72rem; margin: 3rem auto 0; padding-top: 1.5rem; border-top: 1px solid var(--border); text-align: center; font-size: .78rem; color: var(--muted); }
+    @media (max-width: 700px) {  /* mobile-fix */
+      .headline { white-space: normal; word-break: break-word; }
+      .header-row { gap: 0.9rem; }
+      .logo { width: 3.2rem; height: 3.2rem; }
+
+      body { padding: 1.5rem 0.75rem; }
+      /* Keep the sidebar on the left on mobile rather than stacking it
+         above the content (the prior flex-direction: column rule). The
+         sidebar shrinks and its links downsize so the main column still
+         has room — same layout shape as desktop, just compacter. */
+      .content-layout { gap: 1rem; }
+      nav.sidebar { width: 7rem; }
+      nav.sidebar h2 { font-size: 0.65rem; margin-bottom: 0.4em; }
+      nav.sidebar a { font-size: 0.74rem; padding: 0.25em 0; word-break: break-word; }
+      nav.sidebar ul { margin-bottom: 1em; }
+    }
+      @media (max-width: 420px) {
+      body { padding: 1rem 0.6rem; font-size: 0.84rem; }
+      .header-row { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+      .logo { width: 2.6rem; height: 2.6rem; }
+      header { margin-bottom: 1.5rem; padding-bottom: 1.2rem; }
+      .headline { font-size: 1.05rem; letter-spacing: .02em; }
+      /* Phone-tight sidebar; content gets the rest. */
+      .content-layout { gap: 0.6rem; }
+      nav.sidebar { width: 5.5rem; }
+      nav.sidebar a { font-size: 0.7rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrapper">
+  <header>
+    <div class="header-row">
+      <img src="logo.jpeg" alt="TikuOS logo" class="logo" />
+      <div>
+        <h1 class="headline gradient-text">TikuOS: Simple. Ubiquitous. Intelligence, Everywhere.</h1>
+        <p class="subtitle">An open-source operating system for microwatt computers.<br>Deploy-and-forget embedded systems that run for years on a coin cell or indefinitely on harvested energy.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="content-layout">
+  <nav class="sidebar">
+    <h2>Pages</h2>
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="getting-started.html">Getting Started</a></li>
+      <li><a href="architecture.html">Architecture</a></li>
+      <li><a href="api.html">API Reference</a></li>
+      <li><a href="support-platforms.html">Supported Platforms</a></li>
+      <li><a href="tiku-computers.html">Tiku Computers</a></li>
+    </ul>
+    <h2>API Modules</h2>
+    <ul>
+      <li><a href="api-process.html" class="sub active">Process &amp; Scheduler</a></li>
+      <li><a href="api-timers.html" class="sub">Timers &amp; Clock</a></li>
+      <li><a href="api-vfs.html" class="sub">Virtual Filesystem</a></li>
+      <li><a href="api-memory.html" class="sub">Memory Management</a></li>
+      <li><a href="api-cpu.html" class="sub">CPU &amp; Watchdog</a></li>
+    </ul>
+    <h2>Resources</h2>
+    <ul>
+      <li><a href="https://github.com/tikuos">GitHub</a></li>
+      <li><a href="publications.html">Publications</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <p class="crumb"><a href="api.html">API Reference</a> / Process &amp; Scheduler</p>
+    <div class="module-banner">Module · Process &amp; Scheduler</div>
+
+    <section>
+      <h2>Process &amp; Scheduler</h2>
+      <p>TikuOS uses cooperative, event-driven processes built on protothreads — stackless lightweight threads that occupy only a few bytes of state. Processes communicate via events (posted to a single global queue) and typed channels. The scheduler dispatches one event per iteration and drops into a user-provided idle hook when there is nothing to do.</p>
+      <p>Headers: <code>kernel/process/tiku_process.h</code>, <code>kernel/process/tiku_proto.h</code>, <code>kernel/process/tiku_lc.h</code>, <code>kernel/scheduler/tiku_sched.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Process Management</h2>
+      <p class="muted">Header: <code>kernel/process/tiku_process.h</code></p>
+
+      <h3>Types</h3>
+<pre><code>typedef struct tiku_process {
+    struct tiku_process *next;      /* Next process in linked list          */
+    const char *name;               /* Human-readable process name          */
+    PT_THREAD((*thread)(...));      /* Process thread function              */
+    struct pt pt;                   /* Protothread control state            */
+    uint8_t is_running;             /* Non-zero if process is active        */
+    void *local;                    /* Per-process local storage (or NULL)  */
+} tiku_process_t;
+
+typedef struct tiku_channel {
+    uint8_t *buf;                   /* Pointer to message storage           */
+    uint8_t  msg_size;              /* Size of each message in bytes        */
+    uint8_t  capacity;              /* Maximum number of messages           */
+    volatile uint8_t head;          /* Index of oldest message              */
+    volatile uint8_t count;         /* Number of messages in channel        */
+} tiku_channel_t;</code></pre>
+
+      <h3>System Events</h3>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_EVENT_INIT</code></td><td>0x01</td><td>Sent when a process is started</td></tr>
+        <tr><td><code>TIKU_EVENT_EXIT</code></td><td>0x02</td><td>Sent when a process is exiting</td></tr>
+        <tr><td><code>TIKU_EVENT_CONTINUE</code></td><td>0x03</td><td>Continue processing</td></tr>
+        <tr><td><code>TIKU_EVENT_POLL</code></td><td>0x04</td><td>Process poll request</td></tr>
+        <tr><td><code>TIKU_EVENT_EXITED</code></td><td>0x05</td><td>Broadcast when a process has exited</td></tr>
+        <tr><td><code>TIKU_EVENT_FORCE_EXIT</code></td><td>0x06</td><td>Force-exit a process</td></tr>
+        <tr><td><code>TIKU_EVENT_USER</code></td><td>0x10</td><td>Base for user-defined events</td></tr>
+        <tr><td><code>TIKU_EVENT_TIMER</code></td><td>0x88</td><td>Timer expiration event</td></tr>
+      </table>
+
+      <h3>Process Declaration Macros</h3>
+
+      <h4>TIKU_PROCESS(name, strname)</h4>
+      <p>Declare and define a process with no local storage.</p>
+<pre><code>TIKU_PROCESS(blink_process, "Blink");</code></pre>
+
+      <h4>TIKU_PROCESS_WITH_LOCAL(name, strname, local_type)</h4>
+      <p>Declare a process with typed local storage. A static instance of <code>local_type</code> is allocated and wired into the process struct at compile time.</p>
+<pre><code>struct my_state { uint16_t counter; uint8_t flag; };
+TIKU_PROCESS_WITH_LOCAL(my_proc, "my process", struct my_state);</code></pre>
+
+      <h4>TIKU_PROCESS_TYPED(name, strname, local_type)</h4>
+      <p>Like <code>TIKU_PROCESS_WITH_LOCAL</code> but also generates a type-safe accessor function <code>name_local()</code>.</p>
+<pre><code>struct sensor_state { uint16_t reading; uint8_t count; };
+TIKU_PROCESS_TYPED(sensor_proc, "sensor", struct sensor_state);
+
+TIKU_PROCESS_THREAD(sensor_proc, ev, data) {
+    struct sensor_state *s = sensor_proc_local();  /* fully type-safe */
+    ...
+}</code></pre>
+
+      <h4>TIKU_LOCAL(type)</h4>
+      <p>Access the current process's local storage with a cast. Place above <code>TIKU_PROCESS_BEGIN()</code>.</p>
+<pre><code>TIKU_PROCESS_THREAD(my_proc, ev, data) {
+    struct my_state *s = TIKU_LOCAL(struct my_state);
+    TIKU_PROCESS_BEGIN();
+    ...
+}</code></pre>
+
+      <h3>Thread Control Macros</h3>
+      <table class="api-table">
+        <tr><th>Macro</th><th>Description</th></tr>
+        <tr><td><code>TIKU_PROCESS_THREAD(name, ev, data)</code></td><td>Declare a process thread function</td></tr>
+        <tr><td><code>TIKU_PROCESS_BEGIN()</code></td><td>Start the protothread block</td></tr>
+        <tr><td><code>TIKU_PROCESS_END()</code></td><td>End the protothread block</td></tr>
+        <tr><td><code>TIKU_PROCESS_YIELD()</code></td><td>Yield to other processes</td></tr>
+        <tr><td><code>TIKU_PROCESS_YIELD_UNTIL(cond)</code></td><td>Yield until condition is true</td></tr>
+        <tr><td><code>TIKU_PROCESS_WAIT_EVENT()</code></td><td>Wait for any event</td></tr>
+        <tr><td><code>TIKU_PROCESS_WAIT_EVENT_UNTIL(cond)</code></td><td>Wait for a specific event condition</td></tr>
+        <tr><td><code>TIKU_PROCESS_EXIT()</code></td><td>Exit the current process</td></tr>
+        <tr><td><code>TIKU_PROCESS_CURRENT()</code></td><td>Pointer to the currently running process</td></tr>
+        <tr><td><code>TIKU_THIS()</code></td><td>Alias for <code>TIKU_PROCESS_CURRENT()</code></td></tr>
+      </table>
+
+      <h4>TIKU_AUTOSTART_PROCESSES(...)</h4>
+      <p>Register processes for automatic startup at boot.</p>
+<pre><code>TIKU_AUTOSTART_PROCESSES(&amp;proc_a, &amp;proc_b);</code></pre>
+
+      <h3>Channel Macros</h3>
+
+      <h4>TIKU_CHANNEL_DECLARE(name, type, depth)</h4>
+      <p>Declare a typed, fixed-size message queue with generated inline accessors: <code>name_init()</code>, <code>name_put(&amp;msg)</code>, <code>name_get(&amp;msg)</code>.</p>
+<pre><code>TIKU_CHANNEL_DECLARE(sensor_ch, struct sensor_msg, 4);
+
+sensor_ch_init();
+sensor_ch_put(&amp;msg);
+sensor_ch_get(&amp;msg);</code></pre>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_process_init()</code></td><td>Initialize the process scheduler. Resets the process list and event queue. Call once at startup.</td></tr>
+        <tr><td><code>tiku_process_start(p, data)</code></td><td>Start a process. Adds <code>p</code> to the active list and posts <code>TIKU_EVENT_INIT</code>. No-op if already running.</td></tr>
+        <tr><td><code>tiku_process_exit(p)</code></td><td>Exit a process. Marks it stopped and removes it from the active list.</td></tr>
+        <tr><td><code>tiku_process_post(p, ev, data)</code></td><td>Post an event. Use <code>TIKU_PROCESS_BROADCAST</code> to target all processes. Returns 1 on success, 0 if queue full.</td></tr>
+        <tr><td><code>tiku_process_run()</code></td><td>Dequeue and dispatch one event. Returns 0 when the queue is empty.</td></tr>
+        <tr><td><code>tiku_process_poll(p)</code></td><td>Request a process to receive <code>TIKU_EVENT_POLL</code> on the next scheduler run.</td></tr>
+        <tr><td><code>tiku_process_is_running(p)</code></td><td>Check if a process is currently running.</td></tr>
+        <tr><td><code>tiku_process_queue_space()</code></td><td>Free slots in the event queue.</td></tr>
+        <tr><td><code>tiku_process_queue_full()</code></td><td>Non-zero if the event queue is full.</td></tr>
+        <tr><td><code>tiku_process_queue_empty()</code></td><td>Non-zero if the event queue is empty.</td></tr>
+        <tr><td><code>tiku_process_queue_length()</code></td><td>Number of pending events in the queue.</td></tr>
+        <tr><td><code>tiku_autostart_start(processes)</code></td><td>Start all processes in a NULL-terminated array.</td></tr>
+      </table>
+
+      <h3>Channel Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_channel_init(ch, buf, msg_size, capacity)</code></td><td>Initialize a channel with caller-provided storage.</td></tr>
+        <tr><td><code>tiku_channel_put(ch, msg)</code></td><td>Put a message into the channel. Returns 1 on success, 0 if full.</td></tr>
+        <tr><td><code>tiku_channel_get(ch, out)</code></td><td>Pop a message. Returns 1 on success, 0 if empty.</td></tr>
+        <tr><td><code>tiku_channel_is_empty(ch)</code></td><td>Non-zero if the channel is empty.</td></tr>
+        <tr><td><code>tiku_channel_free(ch)</code></td><td>Number of free message slots remaining.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Protothreads</h2>
+      <p class="muted">Header: <code>kernel/process/tiku_proto.h</code></p>
+      <p>Stackless lightweight threads using only 2 bytes per thread, built on local continuations. Protothreads let you write blocking-style code without a dedicated stack.</p>
+
+      <h3>Types</h3>
+<pre><code>struct pt {
+    lc_t lc;    /* Local continuation state */
+};</code></pre>
+
+      <h3>Return Codes</h3>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>PT_WAITING</code></td><td>0</td><td>Thread is waiting for a condition</td></tr>
+        <tr><td><code>PT_YIELDED</code></td><td>1</td><td>Thread has yielded</td></tr>
+        <tr><td><code>PT_EXITED</code></td><td>2</td><td>Thread has exited</td></tr>
+        <tr><td><code>PT_ENDED</code></td><td>3</td><td>Thread has ended normally</td></tr>
+      </table>
+
+      <h3>Macros</h3>
+      <table class="api-table">
+        <tr><th>Macro</th><th>Description</th></tr>
+        <tr><td><code>PT_INIT(pt)</code></td><td>Initialize a protothread control structure. Call before first use.</td></tr>
+        <tr><td><code>PT_THREAD(name_args)</code></td><td>Declare a protothread function.</td></tr>
+        <tr><td><code>PT_BEGIN(pt)</code></td><td>Mark the beginning of a protothread. Must be the first statement.</td></tr>
+        <tr><td><code>PT_END(pt)</code></td><td>Mark the end of a protothread. Must be the last statement.</td></tr>
+        <tr><td><code>PT_WAIT_UNTIL(pt, condition)</code></td><td>Block until condition becomes true.</td></tr>
+        <tr><td><code>PT_WAIT_WHILE(pt, cond)</code></td><td>Block while condition is true.</td></tr>
+        <tr><td><code>PT_WAIT_THREAD(pt, thread)</code></td><td>Wait for a child protothread to complete.</td></tr>
+        <tr><td><code>PT_SPAWN(pt, child, thread)</code></td><td>Initialize and wait for a child protothread.</td></tr>
+        <tr><td><code>PT_RESTART(pt)</code></td><td>Restart the protothread from the beginning.</td></tr>
+        <tr><td><code>PT_EXIT(pt)</code></td><td>Exit the protothread immediately.</td></tr>
+        <tr><td><code>PT_YIELD(pt)</code></td><td>Voluntarily yield execution.</td></tr>
+        <tr><td><code>PT_YIELD_UNTIL(pt, cond)</code></td><td>Yield until a condition is met.</td></tr>
+        <tr><td><code>PT_SCHEDULE(f)</code></td><td>Non-zero if the protothread is still running.</td></tr>
+      </table>
+
+<pre><code>PT_THREAD(my_thread(struct pt *pt, int data))
+{
+    PT_BEGIN(pt);
+    /* thread code */
+    PT_END(pt);
+}</code></pre>
+    </section>
+
+    <section>
+      <h2>Local Continuations</h2>
+      <p class="muted">Header: <code>kernel/process/tiku_lc.h</code></p>
+      <p>Low-level mechanism that captures and restores a function's execution state. Foundation for protothreads — most code should use the protothread API instead of touching LCs directly.</p>
+
+      <h3>Types</h3>
+<pre><code>typedef unsigned short lc_t;</code></pre>
+
+      <h3>Macros</h3>
+      <table class="api-table">
+        <tr><th>Macro</th><th>Description</th></tr>
+        <tr><td><code>LC_INIT(s)</code></td><td>Initialize a local continuation variable.</td></tr>
+        <tr><td><code>LC_RESUME(s)</code></td><td>Resume from a saved continuation point.</td></tr>
+        <tr><td><code>LC_SET(s)</code></td><td>Save the current execution position.</td></tr>
+        <tr><td><code>LC_END(s)</code></td><td>End the local continuation block.</td></tr>
+        <tr><td><code>LC_RESET(s)</code></td><td>Reset the continuation (alias for <code>LC_INIT</code>).</td></tr>
+        <tr><td><code>LC_IS_RESUMED(s)</code></td><td>Non-zero if the continuation has been set.</td></tr>
+      </table>
+      <p class="muted"><strong>Note:</strong> <code>LC_SET</code> cannot be used inside another switch statement. Each <code>LC_SET</code> in a function must be on a different line.</p>
+    </section>
+
+    <section>
+      <h2>Scheduler</h2>
+      <p class="muted">Header: <code>kernel/scheduler/tiku_sched.h</code></p>
+      <p>Top-level event loop. Initializes the process system, software timers, and the hardware timer, then dispatches events until stopped. Provides an idle hook for entering low-power modes when the event queue is empty.</p>
+
+      <h3>Types</h3>
+<pre><code>typedef void (*tiku_sched_idle_hook_t)(void);</code></pre>
+
+      <h3>Constants</h3>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_SCHED_RUNNING</code></td><td>0</td><td>Scheduler is running normally</td></tr>
+        <tr><td><code>TIKU_SCHED_STOPPED</code></td><td>1</td><td>Scheduler has been asked to stop</td></tr>
+      </table>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_sched_init()</code></td><td>Initialize the scheduler and all managed subsystems (process system, software timers, hardware timer). Call once at startup.</td></tr>
+        <tr><td><code>tiku_sched_start(p, data)</code></td><td>Start a process through the scheduler. Wrapper around <code>tiku_process_start()</code>.</td></tr>
+        <tr><td><code>tiku_sched_run_once()</code></td><td>Run one scheduler iteration. Returns 1 if work was done, 0 if idle.</td></tr>
+        <tr><td><code>tiku_sched_loop()</code></td><td>Enter the main loop (<strong>never returns</strong>). Dispatches events, checks timers, and calls the idle hook when idle.</td></tr>
+        <tr><td><code>tiku_sched_stop()</code></td><td>Stop the scheduler loop. Causes <code>tiku_sched_loop()</code> to return on the next iteration.</td></tr>
+        <tr><td><code>tiku_sched_has_pending()</code></td><td>Non-zero if the event queue is non-empty or any timer is due.</td></tr>
+        <tr><td><code>tiku_sched_set_idle_hook(hook)</code></td><td>Register an idle hook called when no work is pending. Pass <code>NULL</code> to clear.</td></tr>
+        <tr><td><code>tiku_sched_notify()</code></td><td>Call from any ISR that generates work (e.g. clock tick). Requests the timer process to poll.</td></tr>
+      </table>
+    </section>
+  </main>
+  </div><!-- .content-layout -->
+  </div><!-- .page-wrapper -->
+
+  <footer>
+    &copy; 2025, <a href="https://ambuj.se/">Professor Ambuj Varshney</a>, WEISER Research Group &middot; <a href="https://github.com/tikuos">GitHub</a> &middot; Apache 2.0
+  </footer>
+</body>
+</html>

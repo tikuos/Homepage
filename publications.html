@@ -119,9 +119,7 @@
       text-transform: uppercase;
       letter-spacing: .04em;
       font-size: clamp(1.1rem, 2.2vw, 2.25rem);
-      margin-bottom: .4em;
-      white-space: nowrap;
-    }
+      margin-bottom: .4em;}
 
     .subtitle {
       font-size: 0.88rem;
@@ -198,11 +196,32 @@
       color: var(--muted);
     }
 
-    @media (max-width: 700px) {
+    @media (max-width: 700px) {  /* mobile-fix */
+      .headline { white-space: normal; word-break: break-word; }
+      .header-row { gap: 0.9rem; }
+      .logo { width: 3.2rem; height: 3.2rem; }
+
       body { padding: 1.5rem 0.75rem; }
-      .content-layout { flex-direction: column; gap: 1.5rem; }
-      nav.sidebar { width: 100%; position: static; }
-      nav.sidebar ul { display: flex; flex-wrap: wrap; gap: 0 1.2em; }
+      /* Keep the sidebar on the left on mobile rather than stacking it
+         above the content (the prior flex-direction: column rule). The
+         sidebar shrinks and its links downsize so the main column still
+         has room — same layout shape as desktop, just compacter. */
+      .content-layout { gap: 1rem; }
+      nav.sidebar { width: 7rem; }
+      nav.sidebar h2 { font-size: 0.65rem; margin-bottom: 0.4em; }
+      nav.sidebar a { font-size: 0.74rem; padding: 0.25em 0; word-break: break-word; }
+      nav.sidebar ul { margin-bottom: 1em; }
+    }
+      @media (max-width: 420px) {
+      body { padding: 1rem 0.6rem; font-size: 0.84rem; }
+      .header-row { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+      .logo { width: 2.6rem; height: 2.6rem; }
+      header { margin-bottom: 1.5rem; padding-bottom: 1.2rem; }
+      .headline { font-size: 1.05rem; letter-spacing: .02em; }
+      /* Phone-tight sidebar; content gets the rest. */
+      .content-layout { gap: 0.6rem; }
+      nav.sidebar { width: 5.5rem; }
+      nav.sidebar a { font-size: 0.7rem; }
     }
   </style>
 </head>
@@ -213,7 +232,7 @@
       <img src="logo.jpeg" alt="TikuOS logo" class="logo" />
       <div>
         <h1 class="headline gradient-text">TikuOS: Simple. Ubiquitous. Intelligence, Everywhere.</h1>
-        <p class="subtitle">An open-source operating system for physical AI endpoints.<br>Deploy-and-forget devices that run for years on a coin cell or indefinitely on harvested energy.</p>
+        <p class="subtitle">An open-source operating system for microwatt computers.<br>Deploy-and-forget embedded systems that run for years on a coin cell or indefinitely on harvested energy.</p>
       </div>
     </div>
   </header>
@@ -223,40 +242,49 @@
     <h2>Pages</h2>
     <ul>
       <li><a href="index.html">Home</a></li>
-      <li><a href="documentation.html">Documentation</a></li>
       <li><a href="getting-started.html">Getting Started</a></li>
       <li><a href="architecture.html">Architecture</a></li>
       <li><a href="api.html">API Reference</a></li>
+      <li><a href="support-platforms.html">Supported Platforms</a></li>
+      <li><a href="tiku-computers.html">Tiku Computers</a></li>
     </ul>
     <h2>Resources</h2>
     <ul>
       <li><a href="https://github.com/tikuos">GitHub</a></li>
       <li><a href="publications.html" class="active">Publications</a></li>
-      <li><a href="faq.html">FAQ</a></li>
     </ul>
   </nav>
 
   <main>
     <section>
       <h2>Publications</h2>
-      <p>The research behind TikuOS spans over a decade of work in ultra-low-power systems, backscatter communication, and energy harvesting. Below is a selection of key publications organized by topic.</p>
+      <p>TikuOS integrates over a decade of our research efforts in designing low-power embedded systems. Below is a selection of key publications organized by topic that have influenced it's design.</p>
     </section>
 
     <section>
       <h2>Overview</h2>
       <div class="pub">
         <p class="pub-title">Making Low-power and Long-range Wireless Backscatter Transmitters</p>
-        <p class="pub-authors"><strong>Ambuj Varshney</strong></p>
         <p class="pub-venue">ACM GetMobile: Mobile Computing and Communications (Maker Edition) 2022</p>
         <a class="pub-doi" href="https://doi.org/10.1145/3551670.3551672">doi.org/10.1145/3551670.3551672</a>
       </div>
     </section>
 
     <section>
-      <h2>Human Computer Interaction</h2>
+      <h2>Sensing &amp; Energy Harvesting</h2>
+      <div class="pub">
+        <p class="pub-title">TunnelLiFi: Bringing LiFi to Commodity Devices</p>
+        <p class="pub-venue">The Twenty-fourth International Workshop on Mobile Computing Systems and Applications (ACM HotMobile 2023)</p>
+        <a class="pub-doi" href="https://doi.org/10.1145/3572864.3580327">doi.org/10.1145/3572864.3580327</a>
+      </div>
+      <div class="pub">
+        <p class="pub-title">Demonstration: Towards Battery-free Radio Tomographic Imaging</p>
+        <p class="pub-venue">The Eleventh ACM Conference on Security and Privacy in Wireless and Mobile Networks (ACM WiSec 2018)</p>
+        <span class="pub-award">Best Demonstration Award</span>
+        <a class="pub-doi" href="https://doi.org/10.1145/3212480.3226107">doi.org/10.1145/3212480.3226107</a>
+      </div>
       <div class="pub">
         <p class="pub-title">Battery-free Visible Light Sensing</p>
-        <p class="pub-authors"><strong>Ambuj Varshney</strong>, Andreas Soleiman, Luca Mottola, Thiemo Voigt</p>
         <p class="pub-venue">ACM VLCS (Co-located with ACM MobiCom) 2017</p>
         <span class="pub-award">Best Paper Award</span>
         <span class="pub-award">ACM Student Research Competition Winner (Graduate, MobiCom)</span>
@@ -265,100 +293,69 @@
     </section>
 
     <section>
-      <h2>Sensing</h2>
+      <h2>Communication (Transmitter)</h2>
       <div class="pub">
-        <p class="pub-title">TunnelLiFi: Bringing LiFi to Commodity Devices</p>
-        <p class="pub-authors">Muhammad Sarmad Mir, Wenqing Yan, Prabal Dutta, Domenico Giustiniano, and <strong>Ambuj Varshney</strong></p>
-        <p class="pub-venue">The Twenty-fourth International Workshop on Mobile Computing Systems and Applications (ACM HotMobile 2023)</p>
-        <a class="pub-doi" href="https://doi.org/10.1145/3572864.3580327">doi.org/10.1145/3572864.3580327</a>
+        <p class="pub-title">AudioCast: Enabling Ubiquitous Connectivity for Embedded Systems through Audio-broadcasting Low-power Tags</p>
+        <p class="pub-venue">Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies (ACM IMWUT 2025)</p>
+        <a class="pub-doi" href="https://doi.org/10.1145/3729471">doi.org/10.1145/3729471</a>
       </div>
-      <div class="pub">
-        <p class="pub-title">POSTER: Enabling L3: Low Cost, Low Complexity and Low Power Radio Frequency Sensing using Tunnel Diodes</p>
-        <p class="pub-authors">Wenqing Yan, <strong>Ambuj Varshney</strong></p>
-        <p class="pub-venue">The Twenty Eighth Annual International Conference On Mobile Computing And Networking (ACM MobiCom 2022)</p>
-        <a class="pub-doi" href="https://doi.org/10.1145/3495243.3558281">doi.org/10.1145/3495243.3558281</a>
-      </div>
-      <div class="pub">
-        <p class="pub-title">Demonstration: Towards Battery-free Radio Tomographic Imaging</p>
-        <p class="pub-authors">Abdullah Hylamia, <strong>Ambuj Varshney</strong>, Andreas Soleiman, et al.</p>
-        <p class="pub-venue">The Eleventh ACM Conference on Security and Privacy in Wireless and Mobile Networks (ACM WiSec 2018)</p>
-        <span class="pub-award">Best Demonstration Award</span>
-        <a class="pub-doi" href="https://doi.org/10.1145/3212480.3226107">doi.org/10.1145/3212480.3226107</a>
-      </div>
-    </section>
-
-    <section>
-      <h2>Transmission</h2>
       <div class="pub">
         <p class="pub-title">Judo: Addressing the Energy Asymmetry of Wireless Embedded Systems through Tunnel Diode based Wireless Transmitters</p>
-        <p class="pub-authors"><strong>Ambuj Varshney</strong>, Wenqing Yan, Prabal Dutta</p>
         <p class="pub-venue">The Twentieth ACM International Conference on Mobile Systems, Applications, and Services (ACM MobiSys 2022)</p>
         <a class="pub-doi" href="https://doi.org/10.1145/3498361.3538923">doi.org/10.1145/3498361.3538923</a>
       </div>
       <div class="pub">
         <p class="pub-title">TunnelEmitter: Tunnel Diode based Low-Power Carrier Emitters for Backscatter Tags</p>
-        <p class="pub-authors"><strong>Ambuj Varshney</strong>, Lorenzo Corneo</p>
         <p class="pub-venue">The Twenty Sixth Annual International Conference On Mobile Computing And Networking (ACM MobiCom 2020)</p>
         <a class="pub-doi" href="https://doi.org/10.1145/3372224.3419199">doi.org/10.1145/3372224.3419199</a>
       </div>
       <div class="pub">
         <p class="pub-title">TunnelScatter: Low Power Communication for Sensor Tags using Tunnel Diodes</p>
-        <p class="pub-authors"><strong>Ambuj Varshney</strong>, Andreas Soleiman, Thiemo Voigt</p>
         <p class="pub-venue">The Twenty Fifth Annual International Conference On Mobile Computing And Networking (ACM MobiCom 2019)</p>
         <a class="pub-doi" href="https://doi.org/10.1145/3300061.3345451">doi.org/10.1145/3300061.3345451</a>
       </div>
       <div class="pub">
         <p class="pub-title">LoRea: A Backscatter Architecture that Achieves a Long Communication Range</p>
-        <p class="pub-authors"><strong>Ambuj Varshney</strong>, Oliver Harms, Carlos Penichet, Christian Rohner, Frederik Hermans, Thiemo Voigt</p>
         <p class="pub-venue">Fifteenth ACM Conference on Embedded Networked Sensor Systems (ACM SenSys 2017)</p>
         <span class="pub-award">2019 ABB Research Award Winner</span>
         <a class="pub-doi" href="https://doi.org/10.1145/3131672.3136996">doi.org/10.1145/3131672.3136996</a>
       </div>
       <div class="pub">
         <p class="pub-title">Towards wide-area backscatter networks</p>
-        <p class="pub-authors"><strong>Ambuj Varshney</strong>, Carlos Perez Penichet, Christian Rohner, Thiemo Voigt</p>
         <p class="pub-venue">ACM HotWireless (Co-located with ACM MobiCom) 2017</p>
         <a class="pub-doi" href="https://doi.org/10.1145/3127882.3127888">doi.org/10.1145/3127882.3127888</a>
       </div>
     </section>
 
     <section>
-      <h2>Reception</h2>
+      <h2>Communication (Receiver)</h2>
+      <div class="pub">
+        <p class="pub-title">Unraveling the Missing Link in Low-power Communication: An Autodyning Receiver Architecture that Achieves a Long Range</p>
+        <p class="pub-venue">The Twenty-third Annual International Conference on Mobile Systems, Applications and Services (ACM MobiSys 2025)</p>
+        <a class="pub-doi" href="https://doi.org/10.1145/3711875.3729164">doi.org/10.1145/3711875.3729164</a>
+      </div>
       <div class="pub">
         <p class="pub-title">Two to Tango: Hybrid Light and Backscatter Networks for Next Billion Devices</p>
-        <p class="pub-authors"><strong>Ambuj Varshney</strong>, Ander Galiesto, Domenico Giustiniano</p>
         <p class="pub-venue">The Eighteenth ACM International Conference on Mobile Systems, Applications, and Services (ACM MobiSys 2020)</p>
         <a class="pub-doi" href="https://doi.org/10.1145/3386901.3388918">doi.org/10.1145/3386901.3388918</a>
       </div>
       <div class="pub">
         <p class="pub-title">Connecting Battery-free IoT Tags Using LED Bulbs</p>
-        <p class="pub-authors">Domenico Giustiniano, <strong>Ambuj Varshney</strong>, Thiemo Voigt</p>
         <p class="pub-venue">The Eighteenth ACM Workshop on Hot Topics in Networks (ACM HotNets 2019)</p>
         <a class="pub-doi" href="https://doi.org/10.1145/3286062.3286077">doi.org/10.1145/3286062.3286077</a>
       </div>
       <div class="pub">
         <p class="pub-title">Battery-free 802.15.4 Receiver</p>
-        <p class="pub-authors">Carlos Perez Penichet, Claro Noda, <strong>Ambuj Varshney</strong>, Thiemo Voigt</p>
         <p class="pub-venue">The Seventeenth ACM/IEEE Conference on Information Processing in Sensor Networks (ACM/IEEE IPSN 2018)</p>
         <a class="pub-doi" href="https://doi.org/10.1109/IPSN.2018.00045">doi.org/10.1109/IPSN.2018.00045</a>
       </div>
     </section>
 
-    <section>
-      <h2>Storage</h2>
-      <p class="muted">To be announced.</p>
-    </section>
-
-    <section>
-      <h2>Processing</h2>
-      <p class="muted">To be announced.</p>
-    </section>
 
     <section>
       <h2>Security</h2>
       <div class="pub">
         <p class="pub-title">Securing Battery-free Backscatter Tags through Fingerprinting</p>
-        <p class="pub-authors">Revathy Narayanan, <strong>Ambuj Varshney</strong>, et al.</p>
         <p class="pub-venue">The Twentieth ACM Workshop on Hot Topics in Networks (ACM HotNets 2021)</p>
         <a class="pub-doi" href="https://doi.org/10.1145/3484266.3487388">doi.org/10.1145/3484266.3487388</a>
       </div>

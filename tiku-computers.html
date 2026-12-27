@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tiku Computers — TikuOS</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root { --text: #0b0b0c; --muted: #6b7280; --bg: #ffffff; --focus: #111; --border: #e5e7eb; --code-bg: #f6f7f9; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    body { margin: 0; padding: 2.5rem 1rem; color: var(--text); background: var(--bg); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Courier New", monospace; font-size: 0.88rem; line-height: 1.65; text-wrap: pretty; }
+    :focus-visible { outline: 1px dotted var(--focus); outline-offset: .2em; border-radius: 2px; }
+
+    .page-wrapper { max-width: 72rem; margin: 0 auto; }
+    .content-layout { display: flex; gap: 3rem; }
+
+    nav.sidebar { flex-shrink: 0; width: 11rem; position: sticky; top: 2rem; align-self: flex-start; }
+    nav.sidebar h2 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 .6em; padding-bottom: .35em; border-bottom: 1px solid var(--border); }
+    nav.sidebar ul { list-style: none; padding: 0; margin: 0 0 1.4em; }
+    nav.sidebar li { margin: 0; list-style: none; }
+    nav.sidebar a { display: block; padding: .3em 0; font-size: 0.82rem; color: var(--muted); text-decoration: none; transition: color .15s; }
+    nav.sidebar a:hover { color: var(--text); text-decoration: none; }
+    nav.sidebar a.active { color: var(--text); font-weight: 600; }
+
+    main { flex: 1; min-width: 0; }
+
+    header { max-width: 72rem; margin: 0 auto 2.5rem; padding-bottom: 1.8rem; border-bottom: 1px solid var(--border); }
+    .header-row { display: flex; align-items: center; gap: 1.5rem; }
+    .logo { width: 4.5rem; height: 4.5rem; object-fit: contain; flex-shrink: 0; border-radius: 0.4rem; }
+
+    h1, h2, h3 { margin: 0 0 .6em; line-height: 1.15; }
+    p { margin: 0 0 1.3em; }
+    a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+    a:hover { text-decoration-style: dotted; }
+
+    .headline { font-family: "Chakra Petch", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; font-size: clamp(1.1rem, 2.2vw, 2.25rem); margin-bottom: .4em;}
+    .subtitle { font-size: 0.88rem; color: #3a3a3a; font-weight: 600; line-height: 1.5; margin: 0; }
+
+    .gradient-text { position: relative; display: block; color: #000; background: #fff; border: 1px solid #fff; overflow: hidden; isolation: isolate; }
+    .gradient-text::after { content: ""; position: absolute; inset: -40% -40%; background: linear-gradient(90deg, #565151, #d2caca); mix-blend-mode: screen; transform: rotate(0deg); animation: rotate 8s linear infinite; pointer-events: none; }
+    @keyframes rotate { to { transform: rotate(360deg); } }
+
+    section { margin-bottom: 2.2rem; }
+    section h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: .1em; color: #475569; margin-bottom: .8em; border-bottom: 2px solid #64748b; padding-bottom: .4em; }
+
+    .muted { color: var(--muted); }
+
+    .placeholder-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid #64748b;
+      background: #f8fafc;
+      padding: 1.4em 1.6em;
+      margin-bottom: 1.4em;
+    }
+    .placeholder-card strong { color: #334155; }
+
+    footer { max-width: 72rem; margin: 3rem auto 0; padding-top: 1.5rem; border-top: 1px solid var(--border); text-align: center; font-size: .78rem; color: var(--muted); }
+
+    @media (max-width: 700px) {  /* mobile-fix */
+      .headline { white-space: normal; word-break: break-word; }
+      .header-row { gap: 0.9rem; }
+      .logo { width: 3.2rem; height: 3.2rem; }
+
+      body { padding: 1.5rem 0.75rem; }
+      /* Keep the sidebar on the left on mobile rather than stacking it
+         above the content (the prior flex-direction: column rule). The
+         sidebar shrinks and its links downsize so the main column still
+         has room — same layout shape as desktop, just compacter. */
+      .content-layout { gap: 1rem; }
+      nav.sidebar { width: 7rem; }
+      nav.sidebar h2 { font-size: 0.65rem; margin-bottom: 0.4em; }
+      nav.sidebar a { font-size: 0.74rem; padding: 0.25em 0; word-break: break-word; }
+      nav.sidebar ul { margin-bottom: 1em; }
+    }
+      @media (max-width: 420px) {
+      body { padding: 1rem 0.6rem; font-size: 0.84rem; }
+      .header-row { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+      .logo { width: 2.6rem; height: 2.6rem; }
+      header { margin-bottom: 1.5rem; padding-bottom: 1.2rem; }
+      .headline { font-size: 1.05rem; letter-spacing: .02em; }
+      /* Phone-tight sidebar; content gets the rest. */
+      .content-layout { gap: 0.6rem; }
+      nav.sidebar { width: 5.5rem; }
+      nav.sidebar a { font-size: 0.7rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrapper">
+  <header>
+    <div class="header-row">
+      <img src="logo.jpeg" alt="TikuOS logo" class="logo" />
+      <div>
+        <h1 class="headline gradient-text">TikuOS: Simple. Ubiquitous. Intelligence, Everywhere.</h1>
+        <p class="subtitle">An open-source operating system for microwatt computers.<br>Deploy-and-forget embedded systems that run for years on a coin cell or indefinitely on harvested energy.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="content-layout">
+  <nav class="sidebar">
+    <h2>Pages</h2>
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="getting-started.html">Getting Started</a></li>
+      <li><a href="architecture.html">Architecture</a></li>
+      <li><a href="api.html">API Reference</a></li>
+      <li><a href="support-platforms.html">Supported Platforms</a></li>
+      <li><a href="tiku-computers.html" class="active">Tiku Computers</a></li>
+    </ul>
+    <h2>Resources</h2>
+    <ul>
+      <li><a href="https://github.com/tikuos">GitHub</a></li>
+      <li><a href="publications.html">Publications</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <section>
+      <h2>Tiku Computers</h2>
+      <p>Custom-designed, open-source <strong>microwatt computers</strong> running TikuOS — purpose-built hardware engineered end-to-end for low-power operation, backscatter and beyond-backscatter communication, and deployment at scale.</p>
+
+      <div class="placeholder-card">
+        <p><strong>More details coming soon.</strong></p>
+        <p class="muted" style="margin-bottom: 0;">This page is a placeholder. Schematics, board files, BOMs, and hardware documentation will be published here as the designs are released. In the meantime, see <a href="support-platforms.html">Supported Platforms</a> for the off-the-shelf boards that TikuOS already runs on today.</p>
+      </div>
+    </section>
+  </main>
+  </div><!-- .content-layout -->
+  </div><!-- .page-wrapper -->
+
+  <footer>
+    &copy; 2025, <a href="https://ambuj.se/">Professor Ambuj Varshney</a>, WEISER Research Group &middot; <a href="https://github.com/tikuos">GitHub</a> &middot; Apache 2.0
+  </footer>
+</body>
+</html>
