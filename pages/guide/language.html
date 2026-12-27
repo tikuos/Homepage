@@ -1,0 +1,141 @@
+<!--
+title: BASIC: Language Basics
+description: TikuOS BASIC Guide
+menu: guide-language
+accent: slate
+-->
+<p class="crumb"><a href="index.html">BASIC Guide</a> / 2. Language &amp; Data</p>
+<section>
+  <h2>2. Language &amp; Data</h2>
+  <p class="lead">Integer and Q.3 fixed-point literals, string escapes, variables, constants, 1D/2D arrays, inline DATA tables, and operators.</p>
+</section>
+
+<section id="literals">
+      <h2>Numbers, Fixed-Point, and String Escapes</h2>
+      <p>Every numeric value in Tiku BASIC is a <strong>32-bit signed integer</strong>. Decimal literals containing a decimal point parse directly into <strong>Q.3 fixed-point</strong> integers scaled by <code>1000</code>, giving three decimal digits without software floating point:</p>
+      <table class="guide-table">
+        <thead>
+          <tr><th>Literal</th><th>Example</th><th>Stored integer</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Decimal integer</td><td><code>42</code>, <code>-7</code></td><td><code>42</code>, <code>-7</code></td></tr>
+          <tr><td>Hexadecimal</td><td><code>0xFF</code>, <code>&amp;HFF</code></td><td><code>255</code></td></tr>
+          <tr><td>Binary</td><td><code>0b1010</code>, <code>&amp;B1010</code></td><td><code>10</code></td></tr>
+          <tr><td>Q.3 fixed-point</td><td><code>1.5</code>, <code>0.001</code>, <code>-2.25</code></td><td><code>1500</code>, <code>1</code>, <code>-2250</code></td></tr>
+        </tbody>
+      </table>
+      <p>Because Q.3 values share scale <code>1000</code>, <code>+</code> and <code>-</code> work directly (<code>1.5 + 0.25</code> is <code>1750</code>). For Q.3 multiplication, division, roots, powers, logarithms, and trig, see <a href="math.html">Chapter 5: Math &amp; Fixed-Point</a>.</p>
+      <p>Inside double-quoted string literals (<code>"..."</code>), escape sequences <code>\n</code>, <code>\t</code>, <code>\r</code>, <code>\"</code>, and <code>\\</code> produce newline, tab, carriage return, double quote, and backslash.</p>
+    </section>
+    <section id="entries">
+      <h2>Constants, Variables, Data, and Operators</h2>
+      <p class="page-toc"><strong>On this page</strong><a href="#literals">Literals &amp; Q.3</a><a href="#kw-constants">TRUE/FALSE/PI</a><a href="#kw-rem">REM</a><a href="#kw-let">LET</a><a href="#kw-const">CONST</a><a href="#kw-dim">DIM</a><a href="#kw-swap">SWAP</a><a href="#kw-data">DATA/READ/RESTORE</a><a href="#kw-ops">AND/OR/XOR/NOT/MOD</a></p>
+    <article class="kw-entry" id="kw-constants">
+      <div class="kw-head">
+        <h3><code>TRUE / FALSE / PI</code></h3>
+        <a class="kw-anchor" href="#kw-constants" aria-label="Link to TRUE / FALSE / PI">#</a>
+      </div>
+      <p class="kw-syntax"><code>TRUE   |   FALSE   |   PI</code></p>
+      <p>Built-in numeric constants. <code>TRUE</code> evaluates to <code>1</code>, <code>FALSE</code> evaluates to <code>0</code>, and <code>PI</code> evaluates to <code>3142</code> (3.142 in Q.3 fixed-point, matching <a href="math.html#kw-sin"><code>SIN</code></a> and <a href="math.html#kw-sin"><code>COS</code></a>).</p>
+      <pre><code>10 PRINT TRUE, FALSE, FSTR$(PI)
+20 PRINT FSTR$(SIN(FDIV(PI, 2.0)))</code></pre>
+      <pre><code>1       0       3.142
+1.000</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-rem">
+      <div class="kw-head">
+        <h3><code>REM / &#x27;</code></h3>
+        <a class="kw-anchor" href="#kw-rem" aria-label="Link to REM / &#x27;">#</a>
+      </div>
+      <p class="kw-syntax"><code>REM comment text   |   &#x27; comment text</code></p>
+      <p>Ignores the remainder of the line. Both <code>REM</code> and the apostrophe alias <code>'</code> store comment text raw without keyword crunching.</p>
+      <pre><code>10 REM Read sensor and print reading
+20 V = VFSREAD(&quot;/dev/adc/temp&quot;)  &#x27; raw 0..4095
+30 PRINT V</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-let">
+      <div class="kw-head">
+        <h3><code>LET</code></h3>
+        <a class="kw-anchor" href="#kw-let" aria-label="Link to LET">#</a>
+      </div>
+      <p class="kw-syntax"><code>[LET] var = expr   |   [LET] var$ = expr$</code></p>
+      <p>Assigns a numeric or string expression to a scalar variable or array element. The <code>LET</code> keyword is optional. Single-letter variables (<code>A..Z</code>, <code>A$..Z$</code>) are always present; multi-character named variables (<code>COUNT</code>, <code>HOST$</code>) are allocated from the arena on first assignment.</p>
+      <pre><code>10 LET TOTAL = 42
+20 MSG$ = &quot;ok&quot;
+30 PRINT TOTAL; &quot; &quot;; MSG$</code></pre>
+      <pre><code>42 ok</code></pre>
+      <p class="kw-see">See also: <a href="#kw-const"><code>CONST</code></a>, <a href="#kw-dim"><code>DIM</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-const">
+      <div class="kw-head">
+        <h3><code>CONST</code></h3>
+        <a class="kw-anchor" href="#kw-const" aria-label="Link to CONST">#</a>
+      </div>
+      <p class="kw-syntax"><code>CONST name = expr</code></p>
+      <p>Binds a read-only numeric constant. Assigning to a constant with <code>LET</code> or <code>=</code> fails at runtime; a later <code>CONST</code> of the same name rebinds it. String constants are not supported.</p>
+      <pre><code>10 CONST LIMIT = 600
+20 IF VFSREAD(&quot;/dev/adc/temp&quot;) &gt; LIMIT THEN LED 0, 1</code></pre>
+      <p class="kw-see">See also: <a href="#kw-let"><code>LET</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-dim">
+      <div class="kw-head">
+        <h3><code>DIM</code></h3>
+        <a class="kw-anchor" href="#kw-dim" aria-label="Link to DIM">#</a>
+      </div>
+      <p class="kw-syntax"><code>DIM A(n) [, B(m, n), S$(k), T$(r, c) ...]</code></p>
+      <p>Allocates one- or two-dimensional numeric or string arrays in the interpreter arena. Multiple arrays can appear in one <code>DIM</code> statement. Numeric array <code>A</code> and string array <code>A$</code> use separate slots. Re-<code>DIM</code>ming an existing array before the next <code>RUN</code>, <code>NEW</code>, or <code>LOAD</code> raises an error. Array dimensions are capped by <code>TIKU_BASIC_ARRAY_MAX</code>.</p>
+      <pre><code>10 DIM SAMPLES(4), TAGS$(2)
+20 FOR I = 0 TO 3 : SAMPLES(I) = I * 10 : NEXT I
+30 TAGS$(0) = &quot;temp&quot; : TAGS$(1) = &quot;volt&quot;
+40 PRINT TAGS$(0); &quot;=&quot;; SAMPLES(3)</code></pre>
+      <pre><code>temp=30</code></pre>
+      <p class="kw-see">See also: <a href="control-flow.html#kw-err"><code>ERR()</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-swap">
+      <div class="kw-head">
+        <h3><code>SWAP</code></h3>
+        <a class="kw-anchor" href="#kw-swap" aria-label="Link to SWAP">#</a>
+      </div>
+      <p class="kw-syntax"><code>SWAP a, b   |   SWAP a$, b$</code></p>
+      <p>Exchanges the values of two numeric variables or two string variables. Both operands must have the same type.</p>
+      <pre><code>10 A = 10 : B = 20
+20 SWAP A, B
+30 PRINT A; B</code></pre>
+      <pre><code>20 10</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-data">
+      <div class="kw-head">
+        <h3><code>DATA / READ / RESTORE</code></h3>
+        <a class="kw-anchor" href="#kw-data" aria-label="Link to DATA / READ / RESTORE">#</a>
+      </div>
+      <p class="kw-syntax"><code>DATA v1, v2, ...
+READ var1 [, var2 ...]
+RESTORE [line]</code></p>
+      <p>Embeds inline constant tables inside program lines. <code>DATA</code> lines are skipped during execution and stored raw (not crunched). <code>READ</code> consumes the next value(s) into numeric or string variables. <code>RESTORE</code> rewinds the read cursor to the first <code>DATA</code> statement, or to the specified <code>line</code>.</p>
+      <pre><code>10 DATA &quot;red&quot;, 1, &quot;green&quot;, 2
+20 FOR I = 1 TO 2
+30   READ NAME$, CODE
+40   PRINT CODE; &quot;: &quot;; NAME$
+50 NEXT I
+60 RESTORE : READ FIRST$ : PRINT FIRST$</code></pre>
+      <pre><code>1: red
+2: green
+red</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-ops">
+      <div class="kw-head">
+        <h3><code>AND / OR / XOR / NOT / MOD</code></h3>
+        <a class="kw-anchor" href="#kw-ops" aria-label="Link to AND / OR / XOR / NOT / MOD">#</a>
+      </div>
+      <p class="kw-syntax"><code>a AND b   |   a OR b   |   a XOR b   |   NOT a   |   a MOD b</code></p>
+      <p>Bitwise and modulo operators on 32-bit signed integers. <code>AND</code>, <code>OR</code>, <code>XOR</code>, and <code>NOT</code> operate bit-by-bit (so <code>(X &gt; 0) AND (Y &gt; 0)</code> also works because comparisons return <code>1</code> or <code>0</code>). <code>a MOD b</code> returns the integer remainder and raises error code <code>5</code> when <code>b = 0</code>. Arithmetic operators also include <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, and integer power <code>^</code>; <code>+</code> concatenates strings. Comparisons (<code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>) work on both numbers and strings.</p>
+      <pre><code>10 FLAGS = 0x05 OR 0x02
+20 PRINT HEX$(FLAGS), FLAGS AND 0x04, 17 MOD 5</code></pre>
+      <pre><code>7       4       2</code></pre>
+      <p class="kw-see">See also: <a href="math.html#kw-shift"><code>SHL / SHR</code></a>, <a href="math.html#kw-mod"><code>MOD()</code></a></p>
+    </article>
+    </section>
+    <div class="pager" aria-label="Chapter navigation">
+      <div><a href="getting-started.html">&larr; 1. Getting Started</a></div>
+      <div><a href="control-flow.html">3. Control Flow &amp; Errors &rarr;</a></div>
+    </div>

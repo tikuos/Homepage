@@ -1,0 +1,73 @@
+<!--
+title: BASIC Guide
+description: TikuOS BASIC Guide
+menu: guide
+accent: slate
+-->
+<p class="crumb"><a href="../index.html">TikuOS</a> / BASIC Guide</p>
+<section>
+  <h2>Tiku BASIC Guide</h2>
+  <p class="lead">Tutorial and language reference for Tiku BASIC on TikuOS.</p>
+</section>
+
+<section id="about">
+      <h2>About Tiku BASIC</h2>
+      <p>Tiku BASIC is the resident interpreter built into the TikuOS shell on 32-bit microcontrollers (<code>make TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1</code>). With agents writing C drivers and kernel subsystems, BASIC is the interactive language for programming a board directly at the console, from a <code>.bas</code> file in <code>/data</code>, or headlessly through the on-board MCP server—without recompiling or reflashing firmware.</p>
+      <p>Every working structure—line table, variables, arrays, control-flow stacks, string heap, and HTTP big buffers—lives inside one kernel arena drawn from the board's RAM tier with zero dynamic kernel heap. All numbers are 32-bit signed integers with native Q.3 fixed-point support (<code>1.5</code> stores as <code>1500</code>).</p>
+    </section>
+
+    <section id="chapters">
+      <h2>Chapters</h2>
+      <table class="guide-table">
+        <thead>
+          <tr><th>Chapter</th><th>Topics Covered</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="getting-started.html"><strong>1. Getting Started</strong></a></td>
+            <td>Build flags, shell entry points (<code>basic</code>, <code>basic run</code>, <code>basic resume</code>), writing a first LED blink program, line labels, keyword crunching, and headless MCP jobs.</td>
+          </tr>
+          <tr>
+            <td><a href="language.html"><strong>2. Language &amp; Data</strong></a></td>
+            <td>32-bit signed integers, hex/binary and Q.3 fixed-point literals, string escapes, <code>LET</code>, <code>CONST</code>, <code>DIM</code> 1D/2D arrays, <code>DATA/READ/RESTORE</code>, and operators.</td>
+          </tr>
+          <tr>
+            <td><a href="control-flow.html"><strong>3. Control Flow &amp; Errors</strong></a></td>
+            <td><code>IF/ELSEIF/ENDIF</code>, <code>SELECT CASE</code>, <code>FOR</code>/<code>WHILE</code>/<code>REPEAT</code> loops, <code>SUB/CALL/LOCAL/RESULT</code>, <code>DEF FN</code>, and <code>ON ERROR</code> / <code>RESUME</code> / <code>ERR()</code>.</td>
+          </tr>
+          <tr>
+            <td><a href="io-strings.html"><strong>4. I/O, Strings &amp; Crypto</strong></a></td>
+            <td><code>PRINT</code>, <code>PRINT USING</code>, <code>INPUT</code>, <code>INKEY$</code>, 1-based string slicing, <code>WORD$</code>/<code>LINE$</code>/<code>BETWEEN$</code>, <code>JSON$</code>, <code>STRIP$</code>, big buffers (<code>#n</code>), and <code>SHA256$</code>/<code>HMAC$</code>/<code>BASE64$</code>.</td>
+          </tr>
+          <tr>
+            <td><a href="math.html"><strong>5. Math &amp; Fixed-Point</strong></a></td>
+            <td>Integer and bitwise math (<code>ABS</code>, <code>RND</code>, <code>SHL</code>/<code>SHR</code>), Q.3 fixed-point operations (<code>FMUL</code>, <code>FDIV</code>, <code>FPOW</code>, <code>POW</code>, <code>SQR</code>, <code>EXP</code>, <code>LOG</code>, <code>FSTR$</code>), and LUT trig (<code>SIN</code>, <code>COS</code>, <code>TAN</code>, <code>ATAN</code>).</td>
+          </tr>
+          <tr>
+            <td><a href="vfs-hardware.html"><strong>6. VFS, Hardware &amp; Timers</strong></a></td>
+            <td><code>VFSREAD</code>/<code>VFSWRITE</code>, durable <code>/data</code> files (<code>FREAD$</code>/<code>FWRITE</code>/<code>APPEND</code>), <code>LED</code>, GPIO, <code>ADC</code>, I2C, <code>PEEK</code>/<code>POKE</code>, <code>EVERY</code>, <code>ON CHANGE</code>, RTC clock, and <code>SLEEP</code>.</td>
+          </tr>
+          <tr>
+            <td><a href="networking.html"><strong>7. Networking, HTTPS &amp; BLE</strong></a></td>
+            <td>IPv4 status, verified TLS 1.3 HTTPS (<code>HTTPHEADER</code>, <code>HTTPGET$</code>, <code>HTTPPOST$</code>, <code>FETCH #n</code>, <code>BROWSE</code>), <code>UDPSEND</code>, MQTT (<code>MQTTPUB</code>, <code>MQTTWAIT$</code>), and BLE advertising, scanning, and serial links.</td>
+          </tr>
+          <tr>
+            <td><a href="repl-debug.html"><strong>8. REPL, Storage &amp; Debug</strong></a></td>
+            <td>Direct REPL commands (<code>RUN</code>, <code>LIST</code>, <code>NEW</code>, <code>SAVE</code>, <code>LOAD</code>, <code>DIR</code>, <code>IMPORT</code>, <code>RENUM</code>, <code>AUTO</code>), power-failure <code>PERSIST ON</code> checkpointing, <code>TRACE</code>, and the <code>DEBUG</code> line debugger.</td>
+          </tr>
+          <tr>
+            <td><a href="extensions.html"><strong>9. Extensions &amp; Modules</strong></a></td>
+            <td>MCP board-initiated <code>ASK</code>, Desktop GUI <code>WIN*</code> statements, bundled kit extensions (<code>GCD</code>, <code>ISQRT</code>, <code>BITCNT</code>, <code>HEXPR</code>, <code>REV$</code>, <code>ROMAN$</code>), runtime native C modules (<code>MODLOAD</code>/<code>MODACT</code>), and the C registry API.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="quick-index">
+      <h2>Keyword Index</h2>
+      <p>Looking for a specific statement, function, REPL command, or extension? Browse the <a href="keywords.html"><strong>A&ndash;Z Keyword Index</strong></a> (193 indexed entries, each linked directly to its syntax, semantics, and example).</p>
+    </section>
+    <div class="pager" aria-label="Chapter navigation">
+      <div><span></span></div>
+      <div><a href="getting-started.html">1. Getting Started &rarr;</a></div>
+    </div>

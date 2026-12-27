@@ -1,0 +1,83 @@
+<!--
+title: Worker Threads API
+description: Preemptive worker threads, cycle budgets, wait queues, recursive locks, kernel calls, and multi-core scheduling in TikuOS.
+menu: api-threads
+accent: green
+-->
+    <p class="crumb"><a href="api.html">API Reference</a> / Worker Threads</p>
+    <div class="module-banner">Module · Worker Threads</div>
+
+    <section>
+      <h2>Worker Threads</h2>
+      <p>Compiled with <code>TIKU_THREADS_ENABLE=1</code>, TikuOS adds preemptive, statically allocated worker threads alongside the cooperative kernel (thread 0). Workers run whenever the kernel has no pending events — or concurrently on core 1 on dual-core ESP32-P4 and ESP32-S31 boards. Worker threads are supported on all 32-bit targets except STM32N6 (and are not built on 16-bit MSP430).</p>
+      <p>To keep hardware drivers and the VFS free of fine-grained locking, workers compute, post events, wait on queues, and take locks directly, while invoking driver or VFS functions on core 0 via <code>tiku_thread_call()</code>.</p>
+      <p>Header: <code>kernel/threads/tiku_thread.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Constants &amp; States</h2>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_THREADS_MAX</code></td><td>4</td><td>Default maximum concurrent worker slots (configurable from 1 to 31; dual-core desktop builds raise this to 16).</td></tr>
+        <tr><td><code>TIKU_THREAD_STACK_MIN</code></td><td>512</td><td>Minimum worker stack size in bytes, covering switch frames and headroom.</td></tr>
+        <tr><td><code>TIKU_THREAD_UNUSED</code></td><td>0</td><td>Worker slot has not been started.</td></tr>
+        <tr><td><code>TIKU_THREAD_READY</code></td><td>1</td><td>Worker is runnable and waiting for a CPU core.</td></tr>
+        <tr><td><code>TIKU_THREAD_RUNNING</code></td><td>2</td><td>Worker is executing on a core or finishing exit.</td></tr>
+        <tr><td><code>TIKU_THREAD_DONE</code></td><td>3</td><td>Worker has exited and may be joined or forgotten.</td></tr>
+        <tr><td><code>TIKU_THREAD_BLOCKED</code></td><td>4</td><td>Worker is sleeping inside <code>tiku_thread_wait()</code>.</td></tr>
+        <tr><td><code>TIKU_THREAD_CORE_OFF</code></td><td>0</td><td>Core is offline or has not been started.</td></tr>
+        <tr><td><code>TIKU_THREAD_CORE_IDLE</code></td><td>1</td><td>Core is online and idling or running the cooperative kernel.</td></tr>
+        <tr><td><code>TIKU_THREAD_CORE_RUN</code></td><td>2</td><td>Core is currently executing a worker thread.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Declaration &amp; Lifecycle</h2>
+      <table class="api-table">
+        <tr><th>Macro / Function</th><th>Description</th></tr>
+        <tr><td><code>TIKU_THREAD(name, stack_bytes)</code></td><td>Statically declares a <code>tiku_thread_t</code> control block and an aligned stack array of <code>stack_bytes</code> bytes.</td></tr>
+        <tr><td><code>TIKU_WAIT_WORKER(t)</code></td><td>Parks the calling cooperative process using protothreads until worker <code>t</code> exits, without blocking the scheduler.</td></tr>
+        <tr><td><code>tiku_thread_start(t, entry, arg)</code></td><td>Starts worker <code>t</code> running <code>entry(arg)</code>. Called from the kernel thread; returns 0 on success or -1 if arguments are invalid, slots are full, or the thread is still active.</td></tr>
+        <tr><td><code>tiku_thread_yield()</code></td><td>Voluntarily yields the CPU from inside a running worker thread.</td></tr>
+        <tr><td><code>tiku_thread_exit()</code></td><td>Terminates the calling worker immediately; never returns.</td></tr>
+        <tr><td><code>tiku_thread_join(t)</code></td><td>Blocks the kernel thread until <code>t</code> finishes while handing CPU turns to ready workers. Returns 0 when joined or -1 if never started.</td></tr>
+        <tr><td><code>tiku_thread_forget(t)</code></td><td>Releases a finished worker's slot so its control block and stack may be reused. Returns 0 on success or -1 while still running.</td></tr>
+        <tr><td><code>tiku_thread_await(t, p)</code></td><td>Returns non-zero once <code>t</code> has finished; otherwise registers process <code>p</code> to be polled when <code>t</code> exits.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Synchronization &amp; Kernel Calls</h2>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_thread_wait(q, ticks)</code></td><td>Blocks the caller on wait queue <code>q</code> until woken or until <code>ticks</code> elapse (0 waits indefinitely). Must be called inside one <code>tiku_atomic_enter()</code> section; returns 0 on timeout or 1 on wakeup.</td></tr>
+        <tr><td><code>tiku_thread_wake_one(q)</code></td><td>Wakes one waiter on <code>q</code>, preferring the lowest worker slot before the kernel thread. Callable from an ISR.</td></tr>
+        <tr><td><code>tiku_thread_wake_all(q)</code></td><td>Wakes every waiter blocked on <code>q</code>. Callable from an ISR.</td></tr>
+        <tr><td><code>tiku_thread_lock(l)</code></td><td>Acquires recursive worker lock <code>l</code>, sleeping until another holder releases it. Not callable from an ISR or atomic section.</td></tr>
+        <tr><td><code>tiku_thread_unlock(l)</code></td><td>Releases one hold on lock <code>l</code> and wakes waiters on the final release. Returns 0 on success or -1 if the caller does not hold it.</td></tr>
+        <tr><td><code>tiku_thread_call(fn, arg)</code></td><td>Executes <code>fn(arg)</code> on the cooperative kernel thread and returns its result. Safe for workers that need VFS or driver access.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Cycle Budgets, Introspection &amp; Cores</h2>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_thread_in_kernel()</code></td><td>Returns non-zero when executing on the cooperative kernel thread and 0 inside a worker thread.</td></tr>
+        <tr><td><code>tiku_thread_self()</code></td><td>Returns the current worker's <code>tiku_thread_t *</code>, or <code>NULL</code> in the kernel thread.</td></tr>
+        <tr><td><code>tiku_thread_state(t)</code></td><td>Returns the current <code>tiku_thread_state_t</code> of worker <code>t</code>.</td></tr>
+        <tr><td><code>tiku_thread_is_done(t)</code></td><td>Returns non-zero if <code>t</code> has exited or has never been started.</td></tr>
+        <tr><td><code>tiku_thread_cycles(t)</code></td><td>Returns cumulative CPU cycles consumed by worker <code>t</code> (or by the kernel thread when <code>t</code> is <code>NULL</code>).</td></tr>
+        <tr><td><code>tiku_thread_budget_grant(t, cycles)</code></td><td>Sets a cumulative cycle budget starting from <code>t</code>'s current cycle count and parks <code>t</code> once reached.</td></tr>
+        <tr><td><code>tiku_thread_budget_refill(t, cycles)</code></td><td>Raises an active budget ceiling by <code>cycles</code>, resuming an exhausted worker.</td></tr>
+        <tr><td><code>tiku_thread_budget_unlimited(t)</code></td><td>Clears any cycle ceiling on <code>t</code> so it runs without a budget limit.</td></tr>
+        <tr><td><code>tiku_thread_budget_remaining(t)</code></td><td>Returns remaining cycles before budget exhaustion (all-ones when unlimited).</td></tr>
+        <tr><td><code>tiku_thread_budget_exhausted(t)</code></td><td>Returns non-zero if <code>t</code> is budgeted and has spent its allowance.</td></tr>
+        <tr><td><code>tiku_thread_pin_kernel(t)</code></td><td>Pins worker <code>t</code> to core 0 before starting, for workers sharing state with local interrupts.</td></tr>
+        <tr><td><code>tiku_thread_cores_online()</code></td><td>Returns the number of CPU cores currently online and accepting workers.</td></tr>
+        <tr><td><code>tiku_thread_cores_set_online(n)</code></td><td>Brings cores <code>0..n-1</code> online and stops extra cores. Returns 0 on success or -1 if out of range.</td></tr>
+        <tr><td><code>tiku_thread_online_save(n)</code></td><td>Sets the online core count to <code>n</code> and persists the preference across future boots.</td></tr>
+        <tr><td><code>tiku_thread_core_state(core)</code></td><td>Returns the <code>tiku_thread_core_state_t</code> of core index <code>core</code>.</td></tr>
+        <tr><td><code>tiku_thread_core_of(t)</code></td><td>Returns the core index currently running <code>t</code>, or -1 if off-CPU.</td></tr>
+      </table>
+    </section>

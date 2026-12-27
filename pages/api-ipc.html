@@ -1,0 +1,98 @@
+<!--
+title: IPC, Peers &amp; Mailbox API
+description: Bounded kernel IPC endpoints and zero-copy buffer loans, multi-processor peer lifecycle management, and shared serial-FRAM mailboxes.
+menu: api-ipc
+accent: blue
+-->
+    <p class="crumb"><a href="api.html">API Reference</a> / IPC, Peers &amp; Mailbox</p>
+    <div class="module-banner">Module · IPC, Peers &amp; Mailbox</div>
+
+    <section>
+      <h2>Inter-Process &amp; Multi-Processor Communication</h2>
+      <p>TikuOS layers three communication primitives for talking across processes, cores, and companion chips on a board: bounded <strong>kernel IPC</strong> endpoints with copied messages and zero-copy buffer loans (<code>TIKU_IPC_ENABLE=1</code>), named <strong>peers</strong> with power/reset lifecycle control (<code>TIKU_PEER_ENABLE=1</code>), and a power-cut-safe shared serial-FRAM <strong>mailbox</strong> at <code>/mailbox</code> (<code>TIKU_MAILBOX_ENABLE=1</code>).</p>
+      <p>Headers: <code>kernel/ipc/tiku_ipc.h</code>, <code>interfaces/peer/tiku_peer.h</code>, <code>services/mailbox/tiku_mailbox.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Kernel IPC</h2>
+      <p class="muted">Header: <code>kernel/ipc/tiku_ipc.h</code></p>
+
+      <h3>Constants</h3>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_IPC_OK</code></td><td>0</td><td>Operation succeeded.</td></tr>
+        <tr><td><code>TIKU_IPC_CAP_COPY</code></td><td>0x01</td><td>Endpoint supports bounded copied messages.</td></tr>
+        <tr><td><code>TIKU_IPC_CAP_LOAN</code></td><td>0x02</td><td>Endpoint supports managed buffer loans.</td></tr>
+        <tr><td><code>TIKU_IPC_CAP_STREAM</code></td><td>0x04</td><td>Endpoint supports framed streaming transfers.</td></tr>
+        <tr><td><code>TIKU_IPC_CAP_CONTROL</code></td><td>0x08</td><td>Endpoint supports synchronous native control operations.</td></tr>
+      </table>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_ipc_init(table, count)</code></td><td>Initializes kernel IPC at boot from the static endpoint configuration table.</td></tr>
+        <tr><td><code>tiku_ipc_open(name, out)</code></td><td>Binds an unused named endpoint to the calling process instance and returns its handle in <code>*out</code>.</td></tr>
+        <tr><td><code>tiku_ipc_close(endpoint)</code></td><td>Closes the caller's endpoint binding and cancels pending work while preserving active hardware loans.</td></tr>
+        <tr><td><code>tiku_ipc_send(endpoint, data, length)</code></td><td>Copies a bounded message to the endpoint's configured destination.</td></tr>
+        <tr><td><code>tiku_ipc_receive(endpoint, out)</code></td><td>Dequeues one received message or buffer loan, or returns <code>TIKU_IPC_AGAIN</code> when empty.</td></tr>
+        <tr><td><code>tiku_ipc_buffer_alloc(length, out)</code></td><td>Allocates caller-owned managed buffer storage from the private transient pool.</td></tr>
+        <tr><td><code>tiku_ipc_buffer_map(buffer, data, length)</code></td><td>Maps a managed buffer for caller access; writable mapping is refused while loaned out.</td></tr>
+        <tr><td><code>tiku_ipc_buffer_release(buffer)</code></td><td>Releases caller ownership of <code>buffer</code> (any active submission retains its reference until completion).</td></tr>
+        <tr><td><code>tiku_ipc_submit(endpoint, buffer, direction, timeout, out)</code></td><td>Loans <code>buffer</code> across <code>endpoint</code> as <code>TIKU_IPC_INPUT</code> or <code>TIKU_IPC_OUTPUT</code> with a tick timeout.</td></tr>
+        <tr><td><code>tiku_ipc_loan_read(endpoint, submission, data, length)</code></td><td>Maps a received input loan for read-only inspection.</td></tr>
+        <tr><td><code>tiku_ipc_loan_write(endpoint, submission, data, length)</code></td><td>Maps a received output loan with exclusive write ownership.</td></tr>
+        <tr><td><code>tiku_ipc_ack(endpoint, submission, status)</code></td><td>Completes receiver access to a loan; only <code>TIKU_IPC_OK</code> publishes output bytes to the sender.</td></tr>
+        <tr><td><code>tiku_ipc_cancel(endpoint, submission)</code></td><td>Requests cancellation of an in-flight loan submission.</td></tr>
+        <tr><td><code>tiku_ipc_completion(endpoint, out)</code></td><td>Reads one terminal completion status for a submitted loan, or returns <code>TIKU_IPC_AGAIN</code>.</td></tr>
+        <tr><td><code>tiku_ipc_status(index, out)</code></td><td>Queries limits, queue depth, and wire counters by boot-table index.</td></tr>
+        <tr><td><code>tiku_ipc_query(endpoint, out)</code></td><td>Queries endpoint limits and counters after validating the caller's handle.</td></tr>
+        <tr><td><code>tiku_ipc_progress(budget)</code></td><td>Advances IPC backends within a bounded kernel work budget.</td></tr>
+        <tr><td><code>tiku_ipc_pending()</code></td><td>Returns non-zero when IPC has immediate work ready before the scheduler enters idle.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Multi-Processor Peers</h2>
+      <p class="muted">Header: <code>interfaces/peer/tiku_peer.h</code></p>
+      <p>Represents another processor on the same board (such as the nRF54L beside the MSP430 on a <a href="tiku-computers.html">Tiku Computer</a>) with lifecycle control exposed under <code>/sys/peer/&lt;name&gt;/</code> and remote VFS mounts under <code>/mnt/</code>.</p>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_peer_find(name)</code></td><td>Returns the table index of peer <code>name</code>, or <code>TIKU_PEER_ERR_NAME</code>.</td></tr>
+        <tr><td><code>tiku_peer_get(index)</code></td><td>Returns the <code>tiku_peer_t</code> descriptor at <code>index</code>, or <code>NULL</code> past the table.</td></tr>
+        <tr><td><code>tiku_peer_service(index, service)</code></td><td>Looks up the position of <code>service</code> in the peer's service list.</td></tr>
+        <tr><td><code>tiku_peer_start(index)</code></td><td>Powers or launches the peer and opens its message carrier (supervisor side only).</td></tr>
+        <tr><td><code>tiku_peer_stop(index)</code></td><td>Closes the peer's sessions and removes its power unless marked <code>TIKU_PEER_F_ONESHOT</code>.</td></tr>
+        <tr><td><code>tiku_peer_reset(index)</code></td><td>Resets the peer and triggers session renegotiation.</td></tr>
+        <tr><td><code>tiku_peer_status(index, out)</code></td><td>Reads state, loss reason, power status, restart count, and carrier speed into <code>out</code>.</td></tr>
+        <tr><td><code>tiku_peer_set_speed(index, bits)</code></td><td>Negotiates a target link bitrate in bits per second once the peer is ready.</td></tr>
+        <tr><td><code>tiku_peer_prepare_all()</code></td><td>Runs each peer driver's prepare hook before kernel IPC starts.</td></tr>
+        <tr><td><code>tiku_peer_bind_all()</code></td><td>Binds each peer's consecutive IPC endpoint rows after kernel IPC initializes.</td></tr>
+        <tr><td><code>tiku_peer_start_all()</code></td><td>Starts every peer marked <code>TIKU_PEER_F_AUTOSTART</code> during boot.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Shared FRAM Mailbox (<code>/mailbox</code>)</h2>
+      <p class="muted">Header: <code>services/mailbox/tiku_mailbox.h</code></p>
+      <p>Provides named files shared between two processors over a switched serial FRAM chip. Top-level files become reclaimable once read to the end by the opposite processor; files under <code>keep/</code> are retained permanently until explicitly deleted.</p>
+
+      <h3>Constants</h3>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_MAILBOX_FILES</code></td><td>255</td><td>Maximum file entries held in the mailbox directory table.</td></tr>
+        <tr><td><code>TIKU_MAILBOX_NAME_MAX</code></td><td>24</td><td>Maximum file name buffer length including NUL (23 printable characters, <code>keep/</code> included).</td></tr>
+        <tr><td><code>TIKU_MAILBOX_BLOCK</code></td><td>64</td><td>Data allocation block size in bytes.</td></tr>
+      </table>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_mailbox_format(m)</code></td><td>Formats an empty mailbox over the FRAM medium descriptor <code>m</code>.</td></tr>
+        <tr><td><code>tiku_mailbox_write(m, name, data, len)</code></td><td>Atomically creates or replaces <code>name</code>, reclaiming the oldest read files outside <code>keep/</code> if space is low.</td></tr>
+        <tr><td><code>tiku_mailbox_read_at(m, name, offset, buf, max, total)</code></td><td>Reads up to <code>max</code> bytes from <code>offset</code>; marks the file read when the opposite processor reaches EOF.</td></tr>
+        <tr><td><code>tiku_mailbox_stat(m, name, len)</code></td><td>Returns the length of <code>name</code> in <code>*len</code> without marking it read.</td></tr>
+        <tr><td><code>tiku_mailbox_delete(m, name)</code></td><td>Deletes <code>name</code> and returns its data blocks to the free bitmap.</td></tr>
+        <tr><td><code>tiku_mailbox_list(m, fn, ctx)</code></td><td>Enumerates every file in the mailbox table via callback <code>fn</code>.</td></tr>
+        <tr><td><code>tiku_mailbox_check(m, out)</code></td><td>Verifies CRCs on all stored files, reclaims orphaned blocks from interrupted writes, and reports statistics in <code>out</code>.</td></tr>
+      </table>
+    </section>

@@ -1,0 +1,131 @@
+<!--
+title: BASIC: Math &amp; Logic
+description: TikuOS BASIC Guide
+menu: guide-math
+accent: slate
+-->
+<p class="crumb"><a href="index.html">BASIC Guide</a> / 5. Math, Q.3 Fixed-Point &amp; Bitwise</p>
+<section>
+  <h2>5. Math, Q.3 Fixed-Point &amp; Bitwise</h2>
+  <p class="lead">32-bit integer arithmetic, bitwise shifts, Q.3 fixed-point scaling (FMUL, FDIV, SQR, EXP, LOG, POW), and quarter-circle LUT trigonometry.</p>
+</section>
+
+<p class="page-toc"><strong>On this page</strong><a href="#int-math">Integer &amp; Bitwise</a><a href="#q3-math">Q.3 Fixed-Point &amp; Trig</a></p>
+    <section id="int-math">
+      <h2>Integer and Bitwise Functions</h2>
+      
+    <article class="kw-entry" id="kw-abs-sgn-int">
+      <div class="kw-head">
+        <h3><code>ABS / SGN / INT</code></h3>
+        <a class="kw-anchor" href="#kw-abs-sgn-int" aria-label="Link to ABS / SGN / INT">#</a>
+      </div>
+      <p class="kw-syntax"><code>ABS(x)   |   SGN(x)   |   INT(x)</code></p>
+      <p><code>ABS(x)</code> returns the non-negative magnitude of <code>x</code>. <code>SGN(x)</code> returns <code>-1</code>, <code>0</code>, or <code>1</code>. <code>INT(x)</code> is the identity on Tiku BASIC's 32-bit integers: a Q.3 value is not truncated, so <code>INT(1.5)</code> returns <code>1500</code>.</p>
+      <pre><code>10 PRINT ABS(-42), SGN(-42), INT(1.5)</code></pre>
+      <pre><code>42      -1      1500</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-minmax">
+      <div class="kw-head">
+        <h3><code>MIN / MAX</code></h3>
+        <a class="kw-anchor" href="#kw-minmax" aria-label="Link to MIN / MAX">#</a>
+      </div>
+      <p class="kw-syntax"><code>MIN(a, b)   |   MAX(a, b)</code></p>
+      <p>Returns the smaller or larger of two signed 32-bit integers (works identically on Q.3 values).</p>
+      <pre><code>10 PRINT MIN(12, 4), MAX(-5, 3)</code></pre>
+      <pre><code>4       3</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-mod">
+      <div class="kw-head">
+        <h3><code>MOD</code></h3>
+        <a class="kw-anchor" href="#kw-mod" aria-label="Link to MOD">#</a>
+      </div>
+      <p class="kw-syntax"><code>MOD(a, b)   |   a MOD b</code></p>
+      <p>Returns the integer remainder of <code>a</code> divided by <code>b</code>. Available both as a 2-argument function and as an infix operator. Raises error code <code>5</code> when <code>b = 0</code>.</p>
+      <pre><code>10 PRINT MOD(29, 6), 29 MOD 6</code></pre>
+      <pre><code>5       5</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-rnd">
+      <div class="kw-head">
+        <h3><code>RND</code></h3>
+        <a class="kw-anchor" href="#kw-rnd" aria-label="Link to RND">#</a>
+      </div>
+      <p class="kw-syntax"><code>RND(n)</code></p>
+      <p>Returns a pseudo-random integer in <code>0 .. n - 1</code> using an LCG PRNG (<code>basic/tiku_basic_prng.inl</code>). Returns <code>0</code> if <code>n &lt;= 0</code>. Automatically seeds on first call by mixing the kernel tick counter with <code>/sys/boot/count</code> so runs across reboots diverge.</p>
+      <pre><code>10 FOR I = 1 TO 5 : PRINT RND(100); : NEXT I : PRINT</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-shift">
+      <div class="kw-head">
+        <h3><code>SHL / SHR</code></h3>
+        <a class="kw-anchor" href="#kw-shift" aria-label="Link to SHL / SHR">#</a>
+      </div>
+      <p class="kw-syntax"><code>SHL(a, b)   |   SHR(a, b)</code></p>
+      <p>Logical bit shifts on 32-bit values. <code>SHR</code> shifts as unsigned (zero-filling high bits). Returns <code>0</code> when shift count <code>b &lt; 0</code> or <code>b &gt;= 32</code>.</p>
+      <pre><code>10 PRINT SHL(1, 8), SHR(0xF0, 4)</code></pre>
+      <pre><code>256     15</code></pre>
+      <p class="kw-see">See also: <a href="language.html#kw-ops"><code>AND / OR / XOR / NOT</code></a></p>
+    </article>
+    </section>
+    <section id="q3-math">
+      <h2>Q.3 Fixed-Point and Trigonometry</h2>
+      <p>Q.3 functions scale values by <code>1000</code> (three decimal places). Write fractional literals directly (such as <code>1.5</code> or <code>0.25</code>) and format results back to text with <a href="#kw-fstr"><code>FSTR$</code></a>.</p>
+    <article class="kw-entry" id="kw-fmul-fdiv">
+      <div class="kw-head">
+        <h3><code>FMUL / FDIV</code></h3>
+        <a class="kw-anchor" href="#kw-fmul-fdiv" aria-label="Link to FMUL / FDIV">#</a>
+      </div>
+      <p class="kw-syntax"><code>FMUL(a, b)   |   FDIV(a, b)</code></p>
+      <p>Q.3 fixed-point multiply and divide (scale <code>1000</code>). Intermediates are computed in 64-bit arithmetic so <code>a * b</code> does not overflow 32 bits before scaling. <code>FDIV</code> raises error code <code>5</code> when <code>b = 0</code>.</p>
+      <pre><code>10 V = FMUL(3.300, 0.500)
+20 R = FDIV(V, 0.015)
+30 PRINT &quot;V=&quot;; FSTR$(V); &quot; R=&quot;; FSTR$(R)</code></pre>
+      <pre><code>V=1.650 R=110.000</code></pre>
+      <p class="kw-see">See also: <a href="#kw-fstr"><code>FSTR$</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-fpow-pow">
+      <div class="kw-head">
+        <h3><code>FPOW / POW</code></h3>
+        <a class="kw-anchor" href="#kw-fpow-pow" aria-label="Link to FPOW / POW">#</a>
+      </div>
+      <p class="kw-syntax"><code>FPOW(base_q3, exp_int)   |   POW(base_q3, exp_q3)</code></p>
+      <p>Fixed-point exponentiation. <code>FPOW(base, n)</code> raises Q.3 <code>base</code> to a plain integer exponent <code>n</code>. <code>POW(b, e)</code> (enabled with <code>TIKU_BASIC_MATHX_ENABLE</code>) takes both base and exponent in Q.3, supporting fractional powers such as <code>POW(2.0, 0.5)</code>.</p>
+      <pre><code>10 PRINT FSTR$(FPOW(1.5, 3)), FSTR$(POW(2.0, 0.5))</code></pre>
+      <pre><code>3.375   1.414</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-sqr-exp-log">
+      <div class="kw-head">
+        <h3><code>SQR / EXP / LOG</code></h3>
+        <a class="kw-anchor" href="#kw-sqr-exp-log" aria-label="Link to SQR / EXP / LOG">#</a>
+      </div>
+      <p class="kw-syntax"><code>SQR(x_q3)   |   EXP(x_q3)   |   LOG(x_q3)</code></p>
+      <p><code>SQR(x)</code> computes the bit-iterative Q.3 square root (<code>SQR(2.0) = 1414</code>; negative input returns <code>0</code>). <code>EXP(x)</code> returns <code>e^x</code> and <code>LOG(x)</code> returns the natural logarithm <code>ln(x)</code> for <code>x &gt; 0</code> in Q.3 (<code>TIKU_BASIC_MATHX_ENABLE</code>).</p>
+      <pre><code>10 PRINT FSTR$(SQR(2.0)), FSTR$(EXP(1.0)), FSTR$(LOG(2.718))</code></pre>
+      <pre><code>1.414   2.718   1.000</code></pre>
+      <p class="kw-see">See also: <a href="extensions.html#kw-kits"><code>ISQRT</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-sin">
+      <div class="kw-head">
+        <h3><code>SIN / COS / TAN / ATAN</code></h3>
+        <a class="kw-anchor" href="#kw-sin" aria-label="Link to SIN / COS / TAN / ATAN">#</a>
+      </div>
+      <p class="kw-syntax"><code>SIN(rad_q3)   |   COS(rad_q3)   |   TAN(rad_q3)   |   ATAN(x_q3)</code></p>
+      <p>Q.3 trigonometry in radians (<code>PI = 3142</code>). <code>SIN</code> and <code>COS</code> reduce modulo <code>2*PI</code>, reflect into the first quadrant, and linearly interpolate a 65-entry quarter-circle lookup table (<code>basic/tiku_basic_trig.inl</code>). <code>TAN</code> computes <code>SIN/COS</code>. <code>ATAN</code> returns Q.3 radians (<code>TIKU_BASIC_MATHX_ENABLE</code>).</p>
+      <pre><code>10 H = FDIV(PI, 2.0)
+20 PRINT FSTR$(SIN(H)), FSTR$(COS(0.0)), FSTR$(ATAN(1.0))</code></pre>
+      <pre><code>1.000   1.000   0.785</code></pre>
+      <p class="kw-see">See also: <a href="language.html#kw-constants"><code>PI</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-fstr">
+      <div class="kw-head">
+        <h3><code>FSTR$</code></h3>
+        <a class="kw-anchor" href="#kw-fstr" aria-label="Link to FSTR$">#</a>
+      </div>
+      <p class="kw-syntax"><code>FSTR$(x_q3)</code></p>
+      <p>Formats a Q.3 fixed-point integer as a decimal string with three fractional digits (e.g., <code>1500</code> formats as <code>"1.500"</code>, <code>-250</code> as <code>"-0.250"</code>).</p>
+      <pre><code>10 PRINT FSTR$(1500), FSTR$(-250)</code></pre>
+      <pre><code>1.500   -0.250</code></pre>
+    </article>
+    </section>
+    <div class="pager" aria-label="Chapter navigation">
+      <div><a href="io-strings.html">&larr; 4. I/O, Strings &amp; Crypto</a></div>
+      <div><a href="vfs-hardware.html">6. VFS, Hardware &amp; Timers &rarr;</a></div>
+    </div>

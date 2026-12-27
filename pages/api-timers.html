@@ -45,15 +45,15 @@ struct tiku_timer {
         <tr><td><code>tiku_timer_init()</code></td><td>Empties the active list and starts the timer process. <code>tiku_sched_init()</code> calls it during boot, after <code>tiku_process_init()</code>; application code does not call it.</td></tr>
         <tr><td><code>tiku_timer_set_callback(t, ticks, func, ptr)</code></td><td>Sets a callback timer; re-arms one that is active. The callback runs in the timer process.</td></tr>
         <tr><td><code>tiku_timer_set_event(t, ticks)</code></td><td>Sets an event timer that posts <code>TIKU_EVENT_TIMER</code> to the calling process on expiry, with <code>t</code> as the event data. Called outside a process, the timer expires without posting. The owner's exit cancels the timer.</td></tr>
-        <tr><td><code>tiku_timer_reset(t)</code></td><td>Reset for drift-free periodic operation: <code>start = old_start + interval</code>.</td></tr>
-        <tr><td><code>tiku_timer_restart(t)</code></td><td>Restart anchored to current time. Use when drift doesn't matter.</td></tr>
+        <tr><td><code>tiku_timer_reset(t)</code></td><td>Resets for drift-free periodic operation: <code>start = old_start + interval</code>.</td></tr>
+        <tr><td><code>tiku_timer_restart(t)</code></td><td>Restarts anchored to current time when drift does not matter.</td></tr>
         <tr><td><code>tiku_timer_stop(t)</code></td><td>Stops a timer; does nothing for an inactive one. A <code>TIKU_EVENT_TIMER</code> posted before the stop is still delivered.</td></tr>
-        <tr><td><code>tiku_timer_expired(t)</code></td><td>Non-zero if the timer is inactive: never set, stopped, or fired. The call cannot tell these apart.</td></tr>
-        <tr><td><code>tiku_timer_remaining(t)</code></td><td>Ticks until expiration. Returns 0 for an inactive timer (never set, stopped or fired) and for one that is due.</td></tr>
-        <tr><td><code>tiku_timer_expiration_time(t)</code></td><td>Absolute tick at which this timer fires.</td></tr>
-        <tr><td><code>tiku_timer_any_pending()</code></td><td>Non-zero if at least one timer is active.</td></tr>
+        <tr><td><code>tiku_timer_expired(t)</code></td><td>Returns non-zero if the timer is inactive (never set, stopped, or fired).</td></tr>
+        <tr><td><code>tiku_timer_remaining(t)</code></td><td>Returns ticks until expiration, or 0 for an inactive or already due timer.</td></tr>
+        <tr><td><code>tiku_timer_expiration_time(t)</code></td><td>Returns the absolute tick at which this timer fires.</td></tr>
+        <tr><td><code>tiku_timer_any_pending()</code></td><td>Returns non-zero if at least one timer is active.</td></tr>
         <tr><td><code>tiku_timer_next_expiration()</code></td><td>Returns the current time when a timer is due, else the nearest future expiration, else 0 when no timer is pending. The tickless idle uses it to set the length of a sleep.</td></tr>
-        <tr><td><code>tiku_timer_request_poll()</code></td><td>Request the timer process to poll. Safe to call from a clock ISR.</td></tr>
+        <tr><td><code>tiku_timer_request_poll()</code></td><td>Requests the timer process to poll. Safe to call from a clock ISR.</td></tr>
       </table>
 
       <h3>Examples</h3>
@@ -110,10 +110,10 @@ typedef unsigned long  tiku_clock_time_t;   /* every other port */</code></pre>
       <table class="api-table">
         <tr><th>Function</th><th>Description</th></tr>
         <tr><td><code>tiku_clock_init()</code></td><td>Starts the periodic tick at <code>TIKU_CLOCK_SECOND</code> Hz. The boot sequence calls it once.</td></tr>
-        <tr><td><code>tiku_clock_time()</code></td><td>Current clock time in ticks.</td></tr>
-        <tr><td><code>tiku_clock_seconds()</code></td><td>Current time in seconds since system start.</td></tr>
-        <tr><td><code>tiku_clock_wait(t)</code></td><td>Busy-wait for the specified number of clock ticks.</td></tr>
-        <tr><td><code>tiku_clock_delay_usec(dt)</code></td><td>Busy-wait. <code>dt</code> is in microseconds on most ports; on MSP430 and RA8P1 it is a NOP-loop count whose length depends on the CPU clock.</td></tr>
+        <tr><td><code>tiku_clock_time()</code></td><td>Returns the current clock time in ticks.</td></tr>
+        <tr><td><code>tiku_clock_seconds()</code></td><td>Returns the current time in seconds since system start.</td></tr>
+        <tr><td><code>tiku_clock_wait(t)</code></td><td>Busy-waits for the specified number of clock ticks.</td></tr>
+        <tr><td><code>tiku_clock_delay_usec(dt)</code></td><td>Busy-waits for <code>dt</code> microseconds on most ports; on MSP430 and RA8P1 <code>dt</code> is a NOP-loop count whose length depends on the CPU clock.</td></tr>
       </table>
     </section>
 
@@ -157,9 +157,9 @@ struct tiku_htimer {
         <tr><th>Function</th><th>Description</th></tr>
         <tr><td><code>tiku_htimer_init()</code></td><td>Clears a pending htimer and configures the port's timer. <code>tiku_sched_init()</code> calls it during boot.</td></tr>
         <tr><td><code>tiku_htimer_set(ht, time, func, ptr)</code></td><td>Schedules the hardware timer for the absolute counter value <code>time</code>. The time must be at least <code>TIKU_HTIMER_GUARD_TIME</code> and fewer than 32768 ticks ahead (under 32.8 ms at 1 MHz); otherwise the call returns <code>TIKU_HTIMER_ERR_TIME</code>. A successful call replaces a pending timer; a refused call leaves it pending.</td></tr>
-        <tr><td><code>tiku_htimer_cancel()</code></td><td>Cancel the pending timer. Returns <code>TIKU_HTIMER_OK</code> if cancelled, <code>TIKU_HTIMER_ERR_NONE</code> if nothing was pending.</td></tr>
-        <tr><td><code>tiku_htimer_is_scheduled()</code></td><td>Non-zero if a timer is currently scheduled.</td></tr>
-        <tr><td><code>tiku_htimer_run_next()</code></td><td>Run the pending callback. <strong>Only call from the hardware timer ISR.</strong></td></tr>
+        <tr><td><code>tiku_htimer_cancel()</code></td><td>Cancels the pending timer. Returns <code>TIKU_HTIMER_OK</code> if cancelled or <code>TIKU_HTIMER_ERR_NONE</code> if nothing was pending.</td></tr>
+        <tr><td><code>tiku_htimer_is_scheduled()</code></td><td>Returns non-zero if a timer is currently scheduled.</td></tr>
+        <tr><td><code>tiku_htimer_run_next()</code></td><td>Runs the pending callback. <strong>Call only from the hardware timer ISR.</strong></td></tr>
       </table>
 
       <div class="callout">

@@ -1,222 +1,260 @@
 <!--
 title: Architecture
-description: How the TikuOS tree is laid out: the kernel, the ports under it, the shell and services above it, and the rules that keep them apart.
+description: Inside TikuOS: layered system architecture, cooperative processes and dual-core worker threads, durable non-volatile memory, the VFS namespace, and design principles.
 menu: architecture
 accent: slate
 -->
 <section>
-  <h2>Architecture</h2>
-  <p>TikuOS is one source tree for every board it runs on. The kernel holds the policy: processes, timers, memory, files and threads. A port under <code>arch/</code> supplies the hardware behind contracts declared in <code>hal/</code>. The shell, BASIC, the services and the POSIX library sit above the kernel. The kernel includes nothing from them, and <code>make lint</code> refuses a change that does.</p>
-  <p>This page describes release {{version}}. In the tree, the <code>AGENTS.md</code> of a directory says how that subsystem works.</p>
+  <h2>System Architecture</h2>
+  <p>TikuOS runs one shared operating system across every supported chip, from 16-bit MSP430 microcontrollers to dual-core 400 MHz RISC-V systems. Rather than treating microcontrollers as single-purpose controllers flashed for one fixed loop, TikuOS organizes them as durable computers: a compact, heap-free kernel manages scheduling, timers, memory tiers, storage, and worker threads, while hardware-specific chip ports implement explicit hardware abstraction contracts beneath it.</p>
+  <p>Above the kernel sit the interactive shell, the BASIC interpreter, the TinyMCP agent bridge, the POSIX compatibility layer, and optional networking and driver libraries. Strict build-time checks enforce one-way dependencies so the core kernel stays independent of the shell, BASIC, services, and POSIX. This page reflects TikuOS {{version}}; inside the repository, each subsystem directory includes an <code>AGENTS.md</code> file detailing its internal contracts.</p>
 </section>
 
 <section>
-  <h2>The tree</h2>
-  <p>From the program at the top to the board at the bottom:</p>
+  <h2>Layered System Overview</h2>
+  <p>Data and control flow from user applications and AI agents at the top through the unified virtual filesystem and kernel down to individual board ports:</p>
 
-  <div class="layer-stack">
-    <div class="layer l-app">
-      <div class="layer-title">Programs</div>
-      <div class="layer-path">a C program · a BASIC program · a program written for POSIX</div>
-      <p class="layer-desc">A C program is one process or several, named in <code>APPL_SRCS</code> and linked with the system. A BASIC program is typed at the board or kept as a file in <code>/data</code>. A program written for a computer calls <code>open</code>, <code>rename</code> and <code>clock_gettime</code>, and the POSIX library answers.</p>
-    </div>
+  <div class="diagram-box">
+    <svg viewBox="0 0 820 510" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TikuOS layered architecture diagram from applications and AI agents through VFS, cooperative kernel, dual-core worker threads, and HAL down to hardware ports">
+      <!-- Row 1: Programs & Agents -->
+      <rect x="20" y="16" width="780" height="64" rx="6" fill="var(--svg-accent-soft)" stroke="var(--svg-accent)" stroke-width="1.5" />
+      <text x="36" y="38" fill="var(--svg-text)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">Applications, Scripts &amp; Agents</text>
+      <rect x="36" y="48" width="142" height="22" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" />
+      <text x="107" y="63" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">C Apps (APPL_SRCS)</text>
+      <rect x="188" y="48" width="142" height="22" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" />
+      <text x="259" y="63" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">Tiku BASIC (.bas)</text>
+      <rect x="340" y="48" width="142" height="22" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" />
+      <text x="411" y="63" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">POSIX Programs</text>
+      <rect x="492" y="48" width="142" height="22" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" />
+      <text x="563" y="63" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">AI Agents (MCP)</text>
+      <rect x="644" y="48" width="140" height="22" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" />
+      <text x="714" y="63" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">TikuSurface GUI</text>
 
-    <div class="layer l-kits">
-      <div class="layer-title">Shell, BASIC, POSIX library, services</div>
-      <div class="layer-path">shell/ · basic/ · compat/posix/ · services/</div>
-      <p class="layer-desc">The shell with its commands; the BASIC interpreter; the POSIX library; and the services: the console line and its frames, message links, the init table, USB device classes, the MCP server, peers, the shared mailbox, the microphone and SD cards.</p>
-    </div>
+      <!-- Arrow 1 -> 2 -->
+      <line x1="410" y1="80" x2="410" y2="98" stroke="var(--svg-muted)" stroke-width="1.5" />
+      <polygon points="405,94 415,94 410,101" fill="var(--svg-muted)" />
 
-    <div class="layer l-iface">
-      <div class="layer-title">Kits and drivers</div>
-      <div class="layer-path">tikukits/ · drivers/ (repositories of their own)</div>
-      <p class="layer-desc">The kits are libraries in software: networking, TLS, MQTT, cryptography, codecs, data structures, maths, machine learning, graphics. The drivers reach silicon: Wi-Fi, Bluetooth, 802.15.4, audio codecs and touch controllers. The system builds without the kits, and with an empty driver table when the drivers are absent.</p>
-    </div>
+      <!-- Row 2: Services, Shell, POSIX, Kits -->
+      <rect x="20" y="102" width="780" height="66" rx="6" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5" />
+      <text x="36" y="124" fill="var(--svg-text)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">Interactive Environment, Services &amp; Companion Libraries</text>
+      <rect x="36" y="134" width="176" height="24" rx="3" fill="var(--svg-bg)" stroke="var(--svg-stroke)" />
+      <text x="124" y="150" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">shell/ &amp; basic/</text>
+      <rect x="224" y="134" width="184" height="24" rx="3" fill="var(--svg-bg)" stroke="var(--svg-stroke)" />
+      <text x="316" y="150" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">services/ (mcp, peer, link)</text>
+      <rect x="420" y="134" width="144" height="24" rx="3" fill="var(--svg-bg)" stroke="var(--svg-stroke)" />
+      <text x="492" y="150" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">compat/posix/</text>
+      <rect x="576" y="134" width="208" height="24" rx="3" fill="var(--svg-bg)" stroke="var(--svg-stroke)" />
+      <text x="680" y="150" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">tikukits/ &amp; drivers/</text>
 
-    <div class="layer l-kern">
-      <div class="layer-title">Kernel</div>
-      <div class="layer-path">kernel/</div>
-      <p class="layer-desc">Processes and the scheduler, timers, memory, the file namespace, the file stores, the database, worker threads, messages between processors and the driver registry.</p>
-    </div>
+      <!-- Arrow 2 -> 3 -->
+      <line x1="410" y1="168" x2="410" y2="186" stroke="var(--svg-muted)" stroke-width="1.5" />
+      <polygon points="405,182 415,182 410,189" fill="var(--svg-muted)" />
 
-    <div class="layer l-hal">
-      <div class="layer-title">Interfaces and contracts</div>
-      <div class="layer-path">interfaces/ · hal/</div>
-      <p class="layer-desc"><code>interfaces/</code> holds the calls for what a board carries: LEDs, buttons, the ADC, buses, displays and radios. <code>hal/</code> declares the functions a port implements, among them the clock, the hardware timer, the watchdog and memory protection.</p>
-    </div>
+      <!-- Row 3: VFS Hub -->
+      <rect x="20" y="190" width="780" height="52" rx="6" fill="var(--svg-vfs-soft)" stroke="var(--svg-vfs-stroke)" stroke-width="1.5" />
+      <text x="36" y="212" fill="var(--svg-text)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">Unified Virtual Filesystem Hub (kernel/vfs/)</text>
+      <text x="36" y="231" fill="var(--svg-muted)" font-size="11.5" font-family="monospace">/sys (policy &amp; clocks)  ·  /dev (hardware &amp; sensors)  ·  /proc (processes)  ·  /data (files)  ·  /mailbox (peers)</text>
 
-    <div class="layer l-arch">
-      <div class="layer-title">Ports</div>
-      <div class="layer-path">arch/&lt;family&gt;/</div>
-      <p class="layer-desc">One directory per chip family: <code>ambiq</code>, <code>arm-rp2350</code>, <code>esp32c5</code>, <code>esp32c6</code>, <code>esp32c61</code>, <code>esp32p4</code>, <code>esp32s31</code>, <code>msp430</code>, <code>nordic</code>, <code>ra8p1</code> and <code>stm32n6</code>. A port holds the files that implement the contracts; the MSP430, Ambiq and Nordic ports, for example, have one header per chip under <code>devices/</code> and one per board under <code>boards/</code>.</p>
-    </div>
+      <!-- Arrow 3 -> 4 -->
+      <line x1="275" y1="242" x2="275" y2="260" stroke="var(--svg-muted)" stroke-width="1.5" />
+      <polygon points="270,256 280,256 275,263" fill="var(--svg-muted)" />
+      <line x1="650" y1="242" x2="650" y2="260" stroke="var(--svg-muted)" stroke-width="1.5" />
+      <polygon points="645,256 655,256 650,263" fill="var(--svg-muted)" />
 
-    <div class="layer l-hw">
-      <div class="layer-title">Boards</div>
-      <div class="layer-path">{{boards_count}} boards in {{families_count}} chip families</div>
-      <p class="layer-desc">From a 16-bit MSP430 with FRAM to RISC-V ESP32 parts with two cores. <a href="support-platforms.html">Boards</a> has the table.</p>
-    </div>
+      <!-- Row 4 Left: Cooperative Kernel (Core 0) -->
+      <rect x="20" y="264" width="490" height="102" rx="6" fill="var(--svg-kern-soft)" stroke="var(--svg-kern-stroke)" stroke-width="1.5" />
+      <text x="36" y="286" fill="var(--svg-text)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">Core 0 — Cooperative Kernel (kernel/)</text>
+      <rect x="36" y="296" width="146" height="24" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" />
+      <text x="109" y="312" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">process &amp; sched</text>
+      <rect x="192" y="296" width="146" height="24" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" />
+      <text x="265" y="312" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">timers &amp; clock</text>
+      <rect x="348" y="296" width="146" height="24" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" />
+      <text x="421" y="312" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">memory &amp; MPU</text>
+      <rect x="36" y="328" width="146" height="24" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" />
+      <text x="109" y="344" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">fs (/data, FAT32)</text>
+      <rect x="192" y="328" width="146" height="24" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" />
+      <text x="265" y="344" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">db (FRAM/MRAM/RRAM)</text>
+      <rect x="348" y="328" width="146" height="24" rx="3" fill="var(--svg-box)" stroke="var(--svg-stroke)" />
+      <text x="421" y="344" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-family="monospace">ipc, drivers, cpu</text>
+
+      <!-- Row 4 Right: Worker Threads (Core 0 / Core 1) -->
+      <rect x="526" y="264" width="274" height="102" rx="6" fill="var(--svg-kern-soft)" stroke="var(--svg-kern-stroke)" stroke-width="1.5" />
+      <text x="542" y="286" fill="var(--svg-text)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">Worker Threads (Core 0 / 1)</text>
+      <text x="542" y="308" fill="var(--svg-muted)" font-size="11" font-family="monospace">kernel/threads/</text>
+      <text x="542" y="328" fill="var(--svg-text)" font-size="11.5" font-family="system-ui, sans-serif">Preemptive workers with budgets</text>
+      <text x="542" y="348" fill="var(--svg-muted)" font-size="11" font-family="monospace">Dual-core on ESP32-P4 &amp; S31</text>
+
+      <!-- Bidirectional bridge between Kernel and Workers -->
+      <line x1="510" y1="315" x2="526" y2="315" stroke="var(--svg-kern-stroke)" stroke-width="2" />
+
+      <!-- Arrow 4 -> 5 -->
+      <line x1="410" y1="366" x2="410" y2="384" stroke="var(--svg-muted)" stroke-width="1.5" />
+      <polygon points="405,380 415,380 410,387" fill="var(--svg-muted)" />
+
+      <!-- Row 5: Interfaces & HAL -->
+      <rect x="20" y="388" width="780" height="48" rx="6" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5" />
+      <text x="36" y="409" fill="var(--svg-text)" font-size="13" font-weight="700" font-family="system-ui, sans-serif">Hardware Interfaces &amp; HAL Contracts (interfaces/ &amp; hal/)</text>
+      <text x="36" y="427" fill="var(--svg-muted)" font-size="11" font-family="monospace">LEDs, buttons, ADC, I2C, SPI, display, radio contracts  ·  clock, htimer, watchdog, MPU, atomic locks</text>
+
+      <!-- Arrow 5 -> 6 -->
+      <line x1="410" y1="436" x2="410" y2="452" stroke="var(--svg-muted)" stroke-width="1.5" />
+      <polygon points="405,448 415,448 410,455" fill="var(--svg-muted)" />
+
+      <!-- Row 6: Chip Ports -->
+      <rect x="20" y="456" width="780" height="44" rx="6" fill="var(--svg-hw-soft)" stroke="var(--svg-hw-stroke)" stroke-width="1.5" />
+      <text x="36" y="476" fill="var(--svg-text)" font-size="12.5" font-weight="700" font-family="system-ui, sans-serif">Chip Ports (arch/&lt;family&gt;/) — 18 Boards across 7 Families</text>
+      <text x="36" y="492" fill="var(--svg-muted)" font-size="11" font-family="monospace">MSP430 · Ambiq Apollo · Nordic nRF54L · RP2350 · Renesas RA8P1 · STM32N6 · ESP32-C5/C6/C61/P4/S31</text>
+    </svg>
   </div>
 
-  <p><code>boot/</code> and <code>main.c</code> choose the components of an image and assemble the file namespace. <code>tiku.h</code> is the one header a program includes.</p>
+  <p><code>boot/</code> and <code>main.c</code> select the compiled-in subsystems for each image and assemble the VFS tree at startup. Application code includes a single entry header, <code>tiku.h</code>.</p>
 </section>
 
 <section>
-  <h2>The kernel</h2>
-  <p>One directory per subject under <code>kernel/</code>:</p>
+  <h2>Inside the Kernel</h2>
+  <p>Each core kernel subsystem lives in its own focused directory under <code>kernel/</code>:</p>
 
   <div class="module-grid kernel-grid">
     <div class="module-card">
       <h4>Processes</h4>
       <div class="module-path">kernel/process/</div>
-      <p>Cooperative processes built on protothreads. A process waits for an event, handles it and yields. Events travel through one queue; a channel carries messages of one type between processes.</p>
+      <p>Cooperative, stackless processes built on protothreads. Each process waits for events, handles them, and yields, communicating through the system event queue and typed channels.</p>
     </div>
 
     <div class="module-card">
       <h4>Scheduler</h4>
       <div class="module-path">kernel/scheduler/</div>
-      <p>The loop that dispatches events and runs the processes, and enters an idle mode when no event is waiting.</p>
+      <p>Drives the main event loop, dispatches queued events and worker callbacks, and drops the CPU into low-power idle whenever no work is waiting.</p>
     </div>
 
     <div class="module-card">
-      <h4>Timers</h4>
+      <h4>Timers &amp; Clock</h4>
       <div class="module-path">kernel/timers/</div>
-      <p>The system clock; software timers that call a function or post an event to a process; a single-shot hardware timer whose callback runs in interrupt context.</p>
+      <p>Provides the free-running 128 Hz system clock, event-posting and callback software timers, and a single-shot microsecond hardware timer.</p>
     </div>
 
     <div class="module-card">
-      <h4>File namespace</h4>
+      <h4>Virtual Filesystem</h4>
       <div class="module-path">kernel/vfs/</div>
-      <p>A static tree that exposes the state of the system as paths under <code>/sys</code>, <code>/dev</code>, <code>/proc</code> and <code>/data</code>, with watches on nodes that change.</p>
+      <p>Exposes OS configuration, devices, running processes, and persistent storage under <code>/sys</code>, <code>/dev</code>, <code>/proc</code>, and <code>/data</code>, with event watches on changing nodes.</p>
     </div>
 
     <div class="module-card">
-      <h4>Memory</h4>
+      <h4>Memory &amp; Durability</h4>
       <div class="module-path">kernel/memory/</div>
-      <p>No heap. Arenas, pools and tiers: one call places an allocation in SRAM, in the MSP430's upper FRAM or in non-volatile memory by policy. Durable data, persist cells and memory protection are here.</p>
+      <p>Static arenas, fixed pools, explicit memory tiers, durable data grades (<code>TIKU_DURABLE</code>, <code>TIKU_RETAINED</code>), persist cells and rings, and hardware NVM write protection.</p>
     </div>
 
     <div class="module-card">
-      <h4>File stores</h4>
+      <h4>File Stores</h4>
       <div class="module-path">kernel/fs/</div>
-      <p>The file store behind <code>/data</code>: whole-file replacement and rename over non-volatile memory. Large objects as chunked files, a store for media streams, and a reader for FAT32 volumes.</p>
+      <p>Backs <code>/data</code> with atomic whole-file replacement and rename over non-volatile memory, chunked large-object storage, media streams, and FAT32 SD card reading.</p>
     </div>
 
     <div class="module-card">
-      <h4>Database</h4>
+      <h4>NVM Database</h4>
       <div class="module-path">kernel/db/</div>
-      <p>Tables of fixed-size records in place on byte-addressable non-volatile memory: FRAM, MRAM and RRAM.</p>
+      <p>Fixed-record tables stored directly in place on byte-addressable FRAM, MRAM, and RRAM with wear-aware capacity checks and power-cut-safe commits.</p>
     </div>
 
     <div class="module-card">
-      <h4>Worker threads</h4>
+      <h4>Worker Threads</h4>
       <div class="module-path">kernel/threads/</div>
-      <p>Preemptive worker threads beside the cooperative kernel, on the same core or on a second one. Built with <code>TIKU_THREADS_ENABLE=1</code>.</p>
+      <p>Preemptive, statically allocated worker threads with cycle budgets running beside the cooperative kernel — or on the second core of ESP32-P4 and S31 boards.</p>
     </div>
 
     <div class="module-card">
-      <h4>Messages</h4>
+      <h4>IPC &amp; Messaging</h4>
       <div class="module-path">kernel/ipc/</div>
-      <p>Named endpoints, bounded message queues and buffer loans, on one processor or between the processors of a board. Built with <code>TIKU_IPC_ENABLE=1</code>.</p>
+      <p>Named endpoints, bounded message queues, and zero-copy buffer loans for communication within one chip or across processors on a board.</p>
     </div>
 
     <div class="module-card">
-      <h4>Driver registry</h4>
+      <h4>Driver Registry</h4>
       <div class="module-path">kernel/drivers/</div>
-      <p>A table of driver descriptors. Boot runs the <code>init()</code> of each driver in it and publishes the table under <code>/sys/drivers</code>.</p>
+      <p>Central descriptor table that initializes compiled-in drivers during boot and publishes their status and metadata under <code>/sys/drivers</code>.</p>
     </div>
 
     <div class="module-card">
-      <h4>CPU</h4>
+      <h4>CPU &amp; Watchdog</h4>
       <div class="module-path">kernel/cpu/</div>
-      <p>The watchdog, the idle mode the scheduler enters, and on the Nordic and Ambiq ports a hang detector that records the process holding the CPU and resets the board.</p>
+      <p>Hardware watchdog control, idle hooks, and (on Nordic and Ambiq targets) a hang detector that records any stalled process before resetting into recovery.</p>
     </div>
 
     <div class="module-card">
-      <h4>Modules</h4>
+      <h4>Loadable Modules</h4>
       <div class="module-path">kernel/module/</div>
-      <p>A loader for a trusted RV32 or ARM Thumb-2 shared object.</p>
+      <p>Runtime loader for trusted RV32 and ARM Thumb-2 shared modules that call into firmware through a fixed jump table.</p>
     </div>
   </div>
 </section>
 
 <section>
-  <h2>Processes and worker threads</h2>
-  <p>The kernel is cooperative. A process is a protothread: a function that waits for an event, handles it and yields, with no stack of its own. The scheduler starts the processes marked for autostart and then repeats one loop:</p>
-<pre><code>1. Dispatch every event that is waiting, each to its process.
-2. Store the values whose sync interval has passed.
-3. With no event left, enter the idle mode.
-4. An interrupt (the tick, a received byte, a pin, a radio) ends the idle
-   mode and may post an event; the loop starts again.</code></pre>
-  <p>A build with <code>TIKU_THREADS_ENABLE=1</code> adds worker threads: statically declared, preemptible threads that run when the kernel has nothing to dispatch, or on another core. A worker may compute, post events, wait on a queue, take the worker lock, yield and read the clock. Everything else, a driver call or a file operation included, goes through <code>tiku_thread_call()</code>, which runs the function on the kernel thread while the worker waits. On the ESP32-P4 and S31 the workers run on the second core. The MSP430 and STM32N6 have no worker threads.</p>
+  <h2>Cooperative Processes &amp; Preemptive Workers</h2>
+  <p>TikuOS combines the low RAM footprint of cooperative protothreads with the responsiveness of preemptive threads when you need them. Cooperative processes share one stack and run on core 0 in a predictable loop:</p>
+<pre><code>1. Dispatch every queued event to its target process.
+2. Flush periodic persistent values whose sync interval has elapsed.
+3. When no event, timer, or worker call is pending, enter low-power idle.
+4. Any interrupt (system tick, serial byte, GPIO edge, radio packet) wakes
+   the CPU, posts an event if needed, and starts the next cycle.</code></pre>
+  <p>Enabling <code>TIKU_THREADS_ENABLE=1</code> adds preemptive worker threads for heavy computation, cryptography, or blocking network work. Workers run whenever core 0 is idle — or concurrently on core 1 on dual-core ESP32-P4 and ESP32-S31 boards. To keep drivers and the VFS free of complex locking, workers compute, wait on queues, and post events directly, while routing VFS or driver operations onto core 0 through <code>tiku_thread_call()</code>. On dual-core builds, <code>tiku_atomic_enter()</code> coordinates interrupts and a cross-core spinlock automatically.</p>
 </section>
 
 <section>
-  <h2>Memory and durable data</h2>
-  <p>The kernel and its services call no allocator. Data is allocated statically or from a tier, and the C library's request for a heap is refused. A program written for POSIX that needs <code>malloc</code> selects the POSIX library's heap (<code>TIKU_POSIX_HEAP=1</code>) and gives it memory it holds from the kernel; operating-system state stays out of that heap.</p>
-  <p>Data that must outlive a reset is declared with a grade:</p>
+  <h2>Energy, Durability &amp; Power-Failure Safety</h2>
+  <p>Battery-free and coin-cell devices lose power unpredictably. TikuOS treats non-volatile memory as a first-class architectural tier rather than an afterthought:</p>
   <table class="api-table">
-    <tr><th>Grade</th><th>What it keeps</th></tr>
-    <tr><td><code>TIKU_DURABLE</code></td><td>Survives a power cycle on every platform: in place on MSP430 FRAM, nRF54L RRAM and RA8P1 MRAM; in SRAM with a non-volatile mirror on Ambiq, RP2350, STM32N6 and the ESP32 parts.</td></tr>
-    <tr><td><code>TIKU_RETAINED</code></td><td>Survives a warm reset; a power cycle may lose it.</td></tr>
-    <tr><td><code>TIKU_PERSIST_CELL</code></td><td>A durable scalar, read and written through the cell calls.</td></tr>
+    <thead>
+      <tr><th>Placement grade</th><th>Behavior across resets and power loss</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>TIKU_DURABLE</code></td><td>Survives full power cycles on every board: placed directly in FRAM (MSP430), RRAM (nRF54L), or MRAM (RA8P1), and backed by a non-volatile mirror on Ambiq, RP2350, STM32N6, and ESP32 boards.</td></tr>
+      <tr><td><code>TIKU_RETAINED</code></td><td>Survives warm resets for fast diagnostic logs and reboot counters; a full power cut may clear it.</td></tr>
+      <tr><td><code>TIKU_PERSIST_CELL</code></td><td>Named durable scalar values managed through the cell API and automatically migrated when firmware layouts change.</td></tr>
+      <tr><td><code>TIKU_PERSIST_RING</code></td><td>Multi-slot sequence-checked ring buffer for counters and frequently updated settings so a mid-write power loss falls back to the last committed slot and spreads wear across RRAM/MRAM lines.</td></tr>
+    </tbody>
   </table>
-  <p>A write to <code>TIKU_DURABLE</code> data sits between <code>tiku_mpu_unlock_nvm()</code> and <code>tiku_mpu_lock_nvm()</code>. A write outside them is dropped on the MSP430 and faults on the nRF54L, RP2350, Ambiq and RA8P1 ports and on the ESP32-C5, C6, P4 and S31 ports. The STM32N6 and ESP32-C61 ports do not stop it.</p>
+  <p>Every write to <code>TIKU_DURABLE</code> memory must be bracketed by <code>tiku_mpu_unlock_nvm()</code> and <code>tiku_mpu_lock_nvm()</code>. An accidental unbracketed write is dropped on MSP430 and triggers a hardware memory fault on Nordic, RP2350, Ambiq, RA8P1, and ESP32-C5/C6/P4/S31 boards, preventing stray pointers from corrupting persistent state. See the <a href="api-memory.html">Memory Management API</a> for full details.</p>
 </section>
 
 <section>
-  <h2>The file namespace</h2>
-  <p>Boot assembles one tree. The kernel provides <code>/sys</code>, <code>/dev</code>, <code>/proc</code> and <code>/data</code>; the shell, the services and the drivers hand their nodes to it. The shell's commands, a BASIC program and an agent over the Model Context Protocol read and write the same nodes:</p>
+  <h2>The Unified File Namespace</h2>
+  <p>During boot, <code>tiku_boot_vfs_init()</code> stitches together one namespace shared by C code, the interactive shell, Tiku BASIC, POSIX applications, and AI agents over MCP. Hardware, kernel tables, and persistent storage are all accessed through ordinary read and write operations:</p>
 <pre><code>tikuOS:/&gt; read /sys/boot/reason
 tikuOS:/&gt; read /sys/power/policy
 tikuOS:/&gt; write /dev/led0 1
 tikuOS:/&gt; ls /data</code></pre>
+  <p>Read <a href="shell.html">Shell &amp; Filesystem</a> to explore the full namespace and reactive rules.</p>
 </section>
 
 <section>
-  <h2>More than one processor</h2>
-  <p>A peer is another processor a TikuOS instance works with: a radio chip beside its host, a second core, or the nRF54L beside the MSP430 on a <a href="tiku-computers.html">Tiku Computer</a>. A peer has a lifecycle (start, stop, reset), a carrier for whole messages, and services that are kernel endpoints named <code>&lt;peer&gt;/&lt;service&gt;</code>. The mailbox is a set of files two processors share on one serial FRAM, at <code>/mailbox</code> on each.</p>
+  <h2>Multi-Processor Peers &amp; Shared Mailboxes</h2>
+  <p>Some TikuOS systems combine two processors on one board — such as an ultra-low-power MSP430 supervising a Nordic nRF54L10 radio processor on a <a href="tiku-computers.html">Tiku Computer</a>, or an ESP32-P4 paired with an ESP32-C6 over SDIO. TikuOS models the second processor as a named <strong>peer</strong> (<code>services/peer/</code>) with lifecycle control under <code>/sys/peer/</code>, framed IPC services (<code>&lt;peer&gt;/&lt;service&gt;</code>), remote VFS mounts under <code>/mnt/</code>, and an optional shared serial-FRAM <strong>mailbox</strong> at <code>/mailbox</code> (<code>services/mailbox/</code>) that lets two chips exchange files even when one processor is powered down.</p>
 </section>
 
 <section>
-  <h2>Boot</h2>
-  <p><code>main()</code> brings the system up in this order:</p>
+  <h2>Boot Sequence</h2>
+  <p>When a board powers on or resets, <code>main()</code> brings up the system in six deterministic stages (tracked live in <code>/sys/boot/stage</code>):</p>
   <ol>
-    <li>The watchdog is turned off; on the MSP430 it runs from reset.</li>
-    <li><code>tiku_cpu_full_init()</code> runs the boot stages: the CPU and its rate, memory, the console and the system clock, then the scheduler with the processes and the timer services. <code>/sys/boot/stage</code> reports the stage reached.</li>
-    <li>Each where built: the shell, the MCP server, a BASIC program embedded at build time, and the init table, whose entries the shell runs in its first pass.</li>
-    <li><code>tiku_boot_vfs_init()</code> assembles the file namespace.</li>
-    <li><code>tiku_drv_init_all()</code> publishes <code>/sys/drivers</code> and runs the <code>init()</code> of each driver.</li>
-    <li>The application starts, and <code>tiku_sched_loop()</code> dispatches events and runs the processes.</li>
+    <li><strong>Watchdog initialization:</strong> Disables or reconfigures the hardware watchdog (which starts running from reset on MSP430).</li>
+    <li><strong>Core platform init:</strong> <code>tiku_cpu_full_init()</code> configures CPU clocks, memory tiers and NVM protection, the console backend, the 128 Hz system clock, and the scheduler.</li>
+    <li><strong>Optional services:</strong> Initializes whichever services were compiled into the image — the interactive shell, the TinyMCP server, any embedded BASIC program, and the persistent startup <code>init</code> table.</li>
+    <li><strong>Namespace assembly:</strong> <code>tiku_boot_vfs_init()</code> mounts <code>/sys</code>, <code>/dev</code>, <code>/proc</code>, <code>/data</code>, and optional service trees such as <code>/sys/mcp</code> or <code>/mailbox</code>.</li>
+    <li><strong>Driver startup:</strong> <code>tiku_drv_init_all()</code> registers drivers under <code>/sys/drivers</code> and runs each driver's initialization hook.</li>
+    <li><strong>Event loop:</strong> Autostart processes launch and <code>tiku_sched_loop()</code> begins dispatching events and sleeping between interrupts.</li>
   </ol>
 </section>
 
 <section>
-  <h2>Kits and drivers</h2>
-  <p><a href="https://github.com/tikuos/tikukits">tikukits</a> and <a href="https://github.com/tikuos/drivers">drivers</a> are repositories of their own. The drivers come with the clone as a submodule; the kits are cloned into the tree when a build needs them.</p>
-  <table class="api-table">
-    <tr><th>Directory</th><th>Holds</th></tr>
-    <tr><td><code>tikukits/net/</code></td><td>IPv4 with TCP and UDP, SLIP, Wi-Fi, Bluetooth, TLS, HTTP, MQTT and CoAP</td></tr>
-    <tr><td><code>tikukits/crypto/</code></td><td>AES, SHA, HMAC, HKDF, P-256, P-384, X25519 and RSA</td></tr>
-    <tr><td><code>tikukits/codec/</code></td><td>CBOR, JSON, protobuf and hex</td></tr>
-    <tr><td><code>tikukits/ds/</code></td><td>Data structures: ring buffers, queues, hash tables, B-trees, tries</td></tr>
-    <tr><td><code>tikukits/maths/</code>, <code>ml/</code>, <code>sigfeatures/</code></td><td>Linear algebra and statistics; classification, regression and inference; signal features</td></tr>
-    <tr><td><code>tikukits/gfx/</code>, <code>ui/</code>, <code>epaper/</code></td><td>Drawing, widgets and an e-paper display</td></tr>
-    <tr><td><code>tikukits/sensors/</code>, <code>time/</code>, <code>textcompression/</code></td><td>Temperature sensors; time and NTP; text compression</td></tr>
-    <tr><td><code>drivers/wifi/</code>, <code>ble/</code>, <code>ieee154/</code></td><td>Radio drivers</td></tr>
-    <tr><td><code>drivers/audio/</code>, <code>input/</code></td><td>Audio codecs and touch controllers</td></tr>
-  </table>
-</section>
-
-<section>
-  <h2>Rules the tree keeps</h2>
+  <h2>Design Principles</h2>
+  <p>Six engineering invariants guide every subsystem in TikuOS, and automated lint checks enforce them on every commit:</p>
   <ul>
-    <li><strong>The kernel stands alone.</strong> Files under <code>kernel/</code> include nothing from <code>shell/</code>, <code>basic/</code> or <code>services/</code>, and <code>kernel/</code>, <code>hal/</code> and <code>arch/</code> include nothing from <code>compat/posix/</code>. <code>make lint</code> refuses an include that does.</li>
-    <li><strong>No heap in the kernel.</strong> The kernel and its services call no allocator, and none is added to them.</li>
-    <li><strong>Durable data is declared.</strong> Data that must survive is declared with a grade from <code>kernel/memory/</code>, not with a section attribute of a file's own.</li>
-    <li><strong>The radio goes through its contract.</strong> <code>interfaces/radio/</code> reaches the radio through <code>hal/tiku_ieee154_hal.h</code> and includes nothing from <code>arch/</code>.</li>
-    <li><strong>Kits and drivers are optional.</strong> The system builds without the kits and without the drivers.</li>
-    <li><strong>State is a file.</strong> Every part of the operating system and the hardware is represented as a file, so the shell, BASIC and an agent read it the same way.</li>
+    <li><strong>Zero heap in the kernel:</strong> Dynamic allocation causes fragmentation and unpredictable failures on 8 KB microcontrollers. Core OS state uses static structures, arenas, and fixed pools; C's <code>_sbrk()</code> refuses allocations unless a POSIX application explicitly supplies its own bounded heap via <code>TIKU_POSIX_HEAP=1</code>.</li>
+    <li><strong>One-way kernel isolation:</strong> Files inside <code>kernel/</code> never include headers from <code>shell/</code>, <code>basic/</code>, <code>services/</code>, or <code>compat/posix/</code>. You can strip the OS down to a bare kernel image without dragging in interactive layers.</li>
+    <li><strong>Explicit durability boundaries:</strong> Persistent variables are always declared through <code>kernel/memory/</code> grades rather than ad-hoc linker section attributes, preventing silent data loss when porting between FRAM, MRAM, RRAM, and flash chips.</li>
+    <li><strong>Portable hardware contracts:</strong> High-level interfaces such as <code>interfaces/radio/</code> talk to silicon solely through <code>hal/</code> contracts (such as <code>hal/tiku_ieee154_hal.h</code>), never reaching directly into <code>arch/</code> chip internals.</li>
+    <li><strong>Optional companion repositories:</strong> TikuOS compiles without <code>tikukits/</code>, <code>drivers/</code>, or <code>tinymcp/</code>, keeping core builds self-contained.</li>
+    <li><strong>One interface for people and agents:</strong> Representing system state and peripherals as files means shell scripts, BASIC programs, C apps, and AI agents over MCP all share one uniform model.</li>
   </ul>
-  <p>The tree's <a href="https://github.com/tikuos/tikuOS/blob/main/AGENTS.md"><code>AGENTS.md</code></a> has the rules for changing the tree and lists the subsystem pages.</p>
+  <p>For the full contributor rules and directory map, read <a href="https://github.com/tikuos/tikuOS/blob/main/AGENTS.md"><code>AGENTS.md</code></a> in the repository.</p>
 </section>

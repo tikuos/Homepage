@@ -1,0 +1,76 @@
+<!--
+title: BASIC: Getting Started
+description: TikuOS BASIC Guide
+menu: guide-start
+accent: slate
+-->
+<p class="crumb"><a href="index.html">BASIC Guide</a> / 1. Getting Started</p>
+<section>
+  <h2>1. Getting Started</h2>
+  <p class="lead">Build TikuOS with BASIC enabled, launch the interactive REPL or run .bas files from /data, and understand lines, labels, and headless MCP jobs.</p>
+</section>
+
+<section id="build">
+      <h2>Building with BASIC Enabled</h2>
+      <p>Tiku BASIC is compiled into the TikuOS shell on 32-bit targets by setting <code>TIKU_SHELL_BASIC_ENABLE=1</code>. Ambiq builds enable it by default; MSP430 builds refuse it at compile time.</p>
+      <pre><code>make MCU=esp32c61 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1
+make flash MCU=esp32c61 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1</code></pre>
+      <p>The interpreter does not use a dynamic kernel heap. At first use it leases one kernel arena from the board's RAM tier (PSRAM on ESP32-C61, SRAM on RP2350) to hold the line table, variables, arrays, control-flow stacks, string heap, and HTTP big buffers. Raising limits in <code>basic/tiku_basic_config.h</code> increases that arena size.</p>
+    </section>
+
+    <section id="shell">
+      <h2>Launching from the Shell</h2>
+      <p>The shell's <code>basic</code> command (<code>shell/commands/tiku_shell_cmd_basic.c</code>) opens the interactive REPL or moves programs between <code>/data</code> files and the interpreter store:</p>
+      <table class="guide-table">
+        <thead>
+          <tr><th>Command</th><th>Effect</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>basic</code></td><td>Enter the interactive non-blocking BASIC prompt.</td></tr>
+          <tr><td><code>basic run</code></td><td>Run the program saved in the default slot without blocking the shell loop.</td></tr>
+          <tr><td><code>basic run &lt;path&gt;</code></td><td>Load a <code>.bas</code> file from <code>/data</code> (up to <code>TIKU_BASIC_FILE_MAX - 1</code> bytes, default 599) and execute it.</td></tr>
+          <tr><td><code>basic load &lt;path&gt;</code></td><td>Load a <code>.bas</code> file into the program store without running it.</td></tr>
+          <tr><td><code>basic save &lt;path&gt;</code></td><td>Write the stored program text out to <code>&lt;path&gt;</code>.</td></tr>
+          <tr><td><code>basic resume</code> / <code>basic run resume</code></td><td>Resume a <code>PERSIST ON</code> program from its last NVM checkpoint, or start it from line 1 if no checkpoint exists.</td></tr>
+        </tbody>
+      </table>
+      <p>Stored program text is also exposed at the VFS node <code>/data/basic</code>.</p>
+    </section>
+
+    <section id="first-program">
+      <h2>Writing and Running Your First Program</h2>
+      <p>Lines starting with a line number (<code>1</code> to <code>65535</code>) are stored in ascending order. Entering a line number with nothing after it deletes that line. Entering a statement with no line number runs it immediately in direct mode.</p>
+      <pre><code>&gt; 10 REM Blink LED 0 five times
+&gt; 20 FOR I = 1 TO 5
+&gt; 30   LED 0, 1
+&gt; 40   DELAY 250
+&gt; 50   LED 0, 0
+&gt; 60   DELAY 250
+&gt; 70 NEXT I
+&gt; 80 PRINT "Finished at"; MILLIS(); "ms"
+&gt; RUN
+Finished at 2514 ms</code></pre>
+      <p>Press <code>Ctrl-C</code> to interrupt a running program. Use <a href="repl-debug.html#kw-save"><code>SAVE</code></a> to keep the program across reboots and <a href="repl-debug.html#kw-bye"><code>BYE</code></a> to return to the shell.</p>
+    </section>
+
+    <section id="program-layout">
+      <h2>Lines, Labels, Comments, and Keyword Crunching</h2>
+      <ul>
+        <li><strong>Chaining statements:</strong> Separate multiple statements on one line with <code>:</code>, for example <code>10 X = 1 : Y = 2 : PRINT X + Y</code>.</li>
+        <li><strong>Line labels:</strong> Place <code>name:</code> at the start of a numbered line and jump with <code>GOTO name</code> or <code>GOSUB name</code>. Labels are never confused with keywords.</li>
+        <li><strong>Comments:</strong> Use <a href="language.html#kw-rem"><code>REM</code></a> or <code>'</code>; everything through the end of the line is ignored and stored raw.</li>
+        <li><strong>Keyword crunching:</strong> Stored lines fold 106 core keywords into single-byte tokens (<code>basic/tiku_basic_token.inl</code>) and <a href="repl-debug.html#kw-list-new"><code>LIST</code></a> expands them back. Words inside string literals, labels, <code>REM</code>, and <code>DATA</code> stay untouched.</li>
+      </ul>
+    </section>
+
+    <section id="jobs">
+      <h2>Headless Execution via MCP Jobs</h2>
+      <p>When the on-board MCP server is enabled (<code>TIKU_MCP_ENABLE=1</code>), an external AI agent can submit a numbered BASIC program through the MCP <code>basic</code> tool (<code>tiku_basic_job_start()</code>). Output is captured into a bounded ring buffer and streamed as progress notifications while the rest of the OS continues servicing shell, timer, and network events.</p>
+      <div class="note">
+        <strong>Job restrictions:</strong> A headless job has no console keyboard and runs under the channel's capability mask. <a href="io-strings.html#kw-input"><code>INPUT</code></a>, <a href="vfs-hardware.html#kw-reboot"><code>REBOOT</code></a>, and <a href="vfs-hardware.html#kw-peek-poke"><code>POKE</code></a> raise a runtime error inside a job.
+      </div>
+    </section>
+    <div class="pager" aria-label="Chapter navigation">
+      <div><a href="index.html">&larr; Guide Overview</a></div>
+      <div><a href="language.html">2. Language &amp; Data &rarr;</a></div>
+    </div>

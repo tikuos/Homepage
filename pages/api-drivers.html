@@ -1,0 +1,53 @@
+<!--
+title: Driver Registry API
+description: Static driver descriptor tables, boot-time initialization, per-driver status reporting, and automatic /dev VFS mounting.
+menu: api-drivers
+accent: orange
+-->
+    <p class="crumb"><a href="api.html">API Reference</a> / Driver Registry</p>
+    <div class="module-banner">Module · Driver Registry</div>
+
+    <section>
+      <h2>Driver Registry</h2>
+      <p>The driver registry decouples the core kernel from optional silicon drivers in the <code>drivers/</code> repository. Each driver publishes a <code>const tiku_drv_t</code> descriptor naming its class, initialization hook, and optional VFS nodes. During boot, <code>tiku_drv_init_all()</code> publishes <code>/sys/drivers</code>, invokes every driver's <code>init()</code> in table order, and mounts each ready driver's nodes under <code>/dev/&lt;class&gt;/&lt;vfs_mount&gt;/</code>.</p>
+      <p>When built without the <code>drivers/</code> submodule, TikuOS links an empty table so core images compile without modification.</p>
+      <p>Headers: <code>kernel/drivers/tiku_drv.h</code>, <code>kernel/drivers/tiku_drv_registry.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Types &amp; Constants</h2>
+<pre><code>typedef struct tiku_drv {
+    const char *name;
+    tiku_drv_class_t class;
+    int (*init)(void);
+    int (*deinit)(void);
+    const tiku_vfs_node_t *vfs_nodes;
+    uint8_t vfs_node_count;
+    const char *vfs_mount;
+} tiku_drv_t;</code></pre>
+
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_DRV_OK</code></td><td>0</td><td>Driver initialization succeeded.</td></tr>
+        <tr><td><code>TIKU_DRV_REGISTRY_MAX</code></td><td>8</td><td>Default number of table slots tracked for per-boot status and VFS mounting.</td></tr>
+        <tr><td><code>TIKU_DRV_CLASS_SENSOR</code></td><td>0</td><td>Mounts driver nodes under <code>/dev/sensor/</code>.</td></tr>
+        <tr><td><code>TIKU_DRV_CLASS_RADIO</code></td><td>1</td><td>Mounts driver nodes under <code>/dev/radio/</code>.</td></tr>
+        <tr><td><code>TIKU_DRV_CLASS_WIFI</code></td><td>2</td><td>Mounts driver nodes under <code>/dev/wifi/</code>.</td></tr>
+        <tr><td><code>TIKU_DRV_CLASS_BLE</code></td><td>3</td><td>Mounts driver nodes under <code>/dev/ble/</code>.</td></tr>
+        <tr><td><code>TIKU_DRV_CLASS_DISPLAY</code></td><td>4</td><td>Mounts driver nodes under <code>/dev/display/</code>.</td></tr>
+        <tr><td><code>TIKU_DRV_CLASS_STORAGE</code></td><td>5</td><td>Mounts driver nodes under <code>/dev/storage/</code>.</td></tr>
+        <tr><td><code>TIKU_DRV_CLASS_INPUT</code></td><td>6</td><td>Mounts driver nodes under <code>/dev/input/</code>.</td></tr>
+        <tr><td><code>TIKU_DRV_CLASS_OTHER</code></td><td>7</td><td>Mounts driver nodes under <code>/dev/other/</code>.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Functions</h2>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_drv_init_all()</code></td><td>Publishes <code>/sys/drivers</code>, walks <code>tiku_drv_table</code> calling each valid descriptor's <code>init()</code>, and mounts ready drivers under <code>/dev</code>. Called once during boot after VFS initialization.</td></tr>
+        <tr><td><code>tiku_drv_remount_all()</code></td><td>Re-publishes <code>/sys/drivers</code> and remounts every ready driver's VFS nodes after a VFS root reset without calling <code>init()</code> again.</td></tr>
+        <tr><td><code>tiku_drv_find(name)</code></td><td>Looks up a driver descriptor by exact case-sensitive name and returns it regardless of boot outcome, or <code>NULL</code> if not found.</td></tr>
+        <tr><td><code>tiku_drv_status(index, init_rc, mount_rc)</code></td><td>Returns the boot state (<code>TIKU_DRV_READY</code>, <code>TIKU_DRV_FAILED</code>, etc.) of slot <code>index</code> and optionally stores its <code>init()</code> and mount return codes.</td></tr>
+      </table>
+    </section>

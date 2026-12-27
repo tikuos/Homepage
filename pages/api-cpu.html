@@ -39,14 +39,14 @@ typedef uint16_t tiku_wdt_interval_t;
         <tr><th>Function</th><th>Description</th></tr>
         <tr><td><code>tiku_watchdog_init()</code></td><td>Programs the watchdog with the stored configuration: watchdog mode, ACLK and the 32768 divider (about 1 s) until <code>tiku_watchdog_config()</code> changes it.</td></tr>
         <tr><td><code>tiku_watchdog_config(mode, clk, interval, start_held, kick_on_start)</code></td><td>Stores the configuration and programs the watchdog. The call reports nothing: on a port without interval mode, a request for it turns the watchdog off, so check <code>tiku_watchdog_mode_supported(mode)</code> first. <code>kick_on_start</code> is used on MSP430 alone.</td></tr>
-        <tr><td><code>tiku_watchdog_kick()</code></td><td>Kick (reset) to prevent a timeout. The kick is also a check-in with the hang detector.</td></tr>
-        <tr><td><code>tiku_watchdog_pause()</code></td><td>Pause the watchdog.</td></tr>
-        <tr><td><code>tiku_watchdog_resume()</code></td><td>Resume the watchdog.</td></tr>
-        <tr><td><code>tiku_watchdog_resume_with_kick()</code></td><td>Resume with an immediate kick.</td></tr>
-        <tr><td><code>tiku_watchdog_off()</code></td><td>Disable entirely; <code>tiku_watchdog_on()</code> arms it again.</td></tr>
-        <tr><td><code>tiku_watchdog_mode_supported(mode)</code></td><td>Non-zero if the port has the mode.</td></tr>
-        <tr><td><code>tiku_watchdog_is_on()</code></td><td>Non-zero while the watchdog is armed, paused or not.</td></tr>
-        <tr><td><code>tiku_watchdog_kicks()</code></td><td>Kicks since boot.</td></tr>
+        <tr><td><code>tiku_watchdog_kick()</code></td><td>Kicks (resets) the watchdog to prevent a timeout and checks in with the hang detector.</td></tr>
+        <tr><td><code>tiku_watchdog_pause()</code></td><td>Pauses the watchdog.</td></tr>
+        <tr><td><code>tiku_watchdog_resume()</code></td><td>Resumes the watchdog.</td></tr>
+        <tr><td><code>tiku_watchdog_resume_with_kick()</code></td><td>Resumes the watchdog with an immediate kick.</td></tr>
+        <tr><td><code>tiku_watchdog_off()</code></td><td>Disables the watchdog; <code>tiku_watchdog_on()</code> arms it again.</td></tr>
+        <tr><td><code>tiku_watchdog_mode_supported(mode)</code></td><td>Returns non-zero if the port supports <code>mode</code>.</td></tr>
+        <tr><td><code>tiku_watchdog_is_on()</code></td><td>Returns non-zero while the watchdog is armed, paused or not.</td></tr>
+        <tr><td><code>tiku_watchdog_kicks()</code></td><td>Returns the number of kicks since boot.</td></tr>
         <tr><td><code>tiku_watchdog_mode_str()</code></td><td>Returns <code>"watchdog"</code> or <code>"interval"</code>.</td></tr>
         <tr><td><code>tiku_watchdog_get_mode()</code></td><td>Returns the current <code>tiku_wdt_mode_t</code>.</td></tr>
         <tr><td><code>tiku_watchdog_get_clk()</code></td><td>Returns the current <code>tiku_wdt_clk_t</code>.</td></tr>
@@ -75,11 +75,11 @@ typedef uint16_t tiku_wdt_interval_t;
       <h3>Functions</h3>
       <table class="api-table">
         <tr><th>Name</th><th>Description</th></tr>
-        <tr><td><code>tiku_common_delay_ms(ms)</code></td><td>Busy-wait in milliseconds; no other process runs during it.</td></tr>
-        <tr><td><code>tiku_common_led1_init()</code></td><td>Initialize LED1 hardware.</td></tr>
-        <tr><td><code>tiku_common_led2_init()</code></td><td>Initialize LED2 hardware.</td></tr>
-        <tr><td><code>tiku_common_led1_on()</code> / <code>led1_off()</code> / <code>led1_toggle()</code></td><td>LED1 control.</td></tr>
-        <tr><td><code>tiku_common_led2_on()</code> / <code>led2_off()</code> / <code>led2_toggle()</code></td><td>LED2 control.</td></tr>
+        <tr><td><code>tiku_common_delay_ms(ms)</code></td><td>Busy-waits for <code>ms</code> milliseconds; no other process runs during it.</td></tr>
+        <tr><td><code>tiku_common_led1_init()</code></td><td>Initializes LED1 hardware.</td></tr>
+        <tr><td><code>tiku_common_led2_init()</code></td><td>Initializes LED2 hardware.</td></tr>
+        <tr><td><code>tiku_common_led1_on()</code> / <code>led1_off()</code> / <code>led1_toggle()</code></td><td>Turns LED1 on, turns it off, or toggles it.</td></tr>
+        <tr><td><code>tiku_common_led2_on()</code> / <code>led2_off()</code> / <code>led2_toggle()</code></td><td>Turns LED2 on, turns it off, or toggles it.</td></tr>
       </table>
     </section>
 

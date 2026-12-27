@@ -1,0 +1,198 @@
+<!--
+title: BASIC: I/O &amp; Strings
+description: TikuOS BASIC Guide
+menu: guide-io
+accent: slate
+-->
+<p class="crumb"><a href="index.html">BASIC Guide</a> / 4. Console I/O, Strings, JSON &amp; Crypto</p>
+<section>
+  <h2>4. Console I/O, Strings, JSON &amp; Crypto</h2>
+  <p class="lead">Formatted PRINT USING output, non-blocking keyboard reads, 1-based string slicing, JSON and HTML parsing, big buffers (#n), and SHA-256/HMAC/Base64.</p>
+</section>
+
+<p class="page-toc"><strong>On this page</strong><a href="#console-io">Console I/O</a><a href="#str-inspect">Inspection &amp; Slicing</a><a href="#str-fmt">Formatting, JSON &amp; Crypto</a></p>
+    <section id="console-io">
+      <h2>Console Input and Output</h2>
+      
+    <article class="kw-entry" id="kw-print">
+      <div class="kw-head">
+        <h3><code>PRINT / ? / USING / TAB / SPC</code></h3>
+        <a class="kw-anchor" href="#kw-print" aria-label="Link to PRINT / ? / USING / TAB / SPC">#</a>
+      </div>
+      <p class="kw-syntax"><code>PRINT [expr [; | ,] ...]
+PRINT USING fmt$; arg1 [, arg2 ...]
+PRINT TAB(col); expr   |   PRINT SPC(n); expr</code></p>
+      <p>Writes values to the console or MCP job output stream. <code>?</code> is a shorthand alias for <code>PRINT</code>. Separating items with <code>;</code> suppresses inter-item spacing; <code>,</code> advances to the next tab zone; a trailing <code>;</code> suppresses the newline. <code>TAB(n)</code> pads to column <code>n</code> relative to the start of the current <code>PRINT</code>; <code>SPC(n)</code> emits <code>n</code> spaces.</p><p>In <code>PRINT USING fmt$; ...</code>, each run of <code>#</code> characters right-aligns one integer (space-padded, printing <code>*</code> on overflow; a negative sign uses one <code>#</code>), <code>&amp;</code> prints a full string with no truncation, and all other characters print literally.</p>
+      <pre><code>10 PRINT USING &quot;Node &amp; : #### mV&quot;; &quot;A1&quot;, 3312
+20 PRINT &quot;A&quot;; SPC(4); &quot;B&quot;; TAB(12); &quot;C&quot;</code></pre>
+      <pre><code>Node A1 : 3312 mV
+A    B      C</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-input">
+      <div class="kw-head">
+        <h3><code>INPUT</code></h3>
+        <a class="kw-anchor" href="#kw-input" aria-label="Link to INPUT">#</a>
+      </div>
+      <p class="kw-syntax"><code>INPUT [&quot;prompt&quot;;] var</code></p>
+      <p>Prompts on the console and reads a line into numeric variable <code>var</code> or string variable <code>var$</code>. Raises a runtime error inside headless MCP jobs.</p>
+      <pre><code>10 INPUT &quot;Target threshold&quot;; T
+20 PRINT &quot;Using threshold&quot;; T</code></pre>
+      <p class="kw-see">See also: <a href="#kw-inkey"><code>INKEY$</code></a>, <a href="extensions.html#kw-ask"><code>ASK</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-inkey">
+      <div class="kw-head">
+        <h3><code>INKEY$</code></h3>
+        <a class="kw-anchor" href="#kw-inkey" aria-label="Link to INKEY$">#</a>
+      </div>
+      <p class="kw-syntax"><code>K$ = INKEY$</code></p>
+      <p>Non-blocking single-key read (takes no parentheses). Returns the pending character as a 1-byte string, or <code>""</code> when no key is waiting.</p>
+      <pre><code>10 K$ = INKEY$
+20 IF K$ = &quot;q&quot; THEN END
+30 DELAY 50 : GOTO 10</code></pre>
+      <p class="kw-see">See also: <a href="#kw-input"><code>INPUT</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-cls">
+      <div class="kw-head">
+        <h3><code>CLS</code></h3>
+        <a class="kw-anchor" href="#kw-cls" aria-label="Link to CLS">#</a>
+      </div>
+      <p class="kw-syntax"><code>CLS</code></p>
+      <p>Clears the terminal screen using an ANSI clear sequence.</p>
+      <pre><code>10 CLS : PRINT &quot;Sensor Monitor&quot;</code></pre>
+    </article>
+    </section>
+    <section id="str-inspect">
+      <h2>String Inspection and Slicing</h2>
+      
+    <article class="kw-entry" id="kw-len">
+      <div class="kw-head">
+        <h3><code>LEN</code></h3>
+        <a class="kw-anchor" href="#kw-len" aria-label="Link to LEN">#</a>
+      </div>
+      <p class="kw-syntax"><code>LEN(s$)   |   LEN(#n)</code></p>
+      <p>Returns the byte length of string <code>s$</code>, or the byte length of big buffer <code>#n</code> populated by <a href="networking.html#kw-fetch"><code>FETCH #n</code></a>.</p>
+      <pre><code>10 PRINT LEN(&quot;tikuOS&quot;)</code></pre>
+      <pre><code>6</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-val-asc">
+      <div class="kw-head">
+        <h3><code>VAL / ASC</code></h3>
+        <a class="kw-anchor" href="#kw-val-asc" aria-label="Link to VAL / ASC">#</a>
+      </div>
+      <p class="kw-syntax"><code>VAL(s$)   |   ASC(s$)</code></p>
+      <p><code>VAL(s$)</code> parses a numeric integer from text <code>s$</code>. <code>ASC(s$)</code> returns the unsigned byte value (<code>0..255</code>) of the first character of <code>s$</code>, or <code>0</code> for an empty string.</p>
+      <pre><code>10 PRINT VAL(&quot;123&quot;), ASC(&quot;A&quot;)</code></pre>
+      <pre><code>123     65</code></pre>
+      <p class="kw-see">See also: <a href="#kw-str-chr"><code>STR$ / CHR$</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-instr-count">
+      <div class="kw-head">
+        <h3><code>INSTR / COUNT</code></h3>
+        <a class="kw-anchor" href="#kw-instr-count" aria-label="Link to INSTR / COUNT">#</a>
+      </div>
+      <p class="kw-syntax"><code>INSTR(hay$, needle$)   |   INSTR(start, hay$, needle$)
+COUNT(hay$, needle$)</code></p>
+      <p><code>INSTR</code> returns the 1-based position of the first match of <code>needle$</code> in <code>hay$</code> (optionally beginning at 1-based <code>start</code>), or <code>0</code> if not found. <code>COUNT</code> returns the number of non-overlapping occurrences of <code>needle$</code> in <code>hay$</code> (<code>0</code> when empty or absent).</p>
+      <pre><code>10 S$ = &quot;a,b,c,d&quot;
+20 PRINT INSTR(S$, &quot;,&quot;), INSTR(3, S$, &quot;,&quot;), COUNT(S$, &quot;,&quot;)</code></pre>
+      <pre><code>2       4       3</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-slice">
+      <div class="kw-head">
+        <h3><code>LEFT$ / RIGHT$ / MID$</code></h3>
+        <a class="kw-anchor" href="#kw-slice" aria-label="Link to LEFT$ / RIGHT$ / MID$">#</a>
+      </div>
+      <p class="kw-syntax"><code>LEFT$(s$, n)   |   RIGHT$(s$, n)   |   MID$(s$, start [, n])</code></p>
+      <p>Extracts substrings using 1-based indexing. <code>LEFT$</code> takes the first <code>n</code> bytes, <code>RIGHT$</code> takes the last <code>n</code> bytes, and <code>MID$</code> takes <code>n</code> bytes starting at <code>start</code> (or through the end of <code>s$</code> when <code>n</code> is omitted).</p>
+      <pre><code>10 S$ = &quot;ESP32-C61&quot;
+20 PRINT LEFT$(S$, 5), RIGHT$(S$, 3), MID$(S$, 4, 2)</code></pre>
+      <pre><code>ESP32   C61     32</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-parse">
+      <div class="kw-head">
+        <h3><code>WORD$ / LINE$ / BETWEEN$</code></h3>
+        <a class="kw-anchor" href="#kw-parse" aria-label="Link to WORD$ / LINE$ / BETWEEN$">#</a>
+      </div>
+      <p class="kw-syntax"><code>WORD$(s$, n [, delim$])
+LINE$(s$ | #n, i)
+BETWEEN$(s$ | #n, a$, b$)</code></p>
+      <p>Field and delimiter extractors (1-based). <code>WORD$</code> returns the <code>n</code>-th token split on any character in <code>delim$</code> (default whitespace), skipping empty runs. <code>LINE$</code> returns the <code>i</code>-th line split on <code>\n</code> (dropping trailing <code>\r</code>; empty lines count). <code>BETWEEN$</code> returns the text between the first <code>a$</code> (empty means start) and the next <code>b$</code> (empty means end), or <code>""</code> if either marker is missing. Both <code>LINE$</code> and <code>BETWEEN$</code> also accept big buffer handles <code>#n</code>.</p>
+      <pre><code>10 PRINT WORD$(&quot;10,20,,30&quot;, 3, &quot;,&quot;)
+20 PRINT BETWEEN$(&quot;temp=[24.5C]&quot;, &quot;[&quot;, &quot;]&quot;)</code></pre>
+      <pre><code>30
+24.5C</code></pre>
+      <p class="kw-see">See also: <a href="networking.html#kw-fetch"><code>FETCH</code></a>, <a href="#kw-json"><code>JSON$</code></a></p>
+    </article>
+    </section>
+    <section id="str-fmt">
+      <h2>Formatting, JSON, HTML, and Crypto</h2>
+      
+    <article class="kw-entry" id="kw-str-chr">
+      <div class="kw-head">
+        <h3><code>STR$ / CHR$ / HEX$ / BIN$</code></h3>
+        <a class="kw-anchor" href="#kw-str-chr" aria-label="Link to STR$ / CHR$ / HEX$ / BIN$">#</a>
+      </div>
+      <p class="kw-syntax"><code>STR$(n)   |   CHR$(code)   |   HEX$(n)   |   BIN$(n)</code></p>
+      <p><code>STR$</code> formats signed integer <code>n</code> in decimal. <code>CHR$</code> builds a 1-byte string from ASCII code <code>code</code>. <code>HEX$</code> formats 32-bit two's-complement uppercase hex without leading zeros (<code>HEX$(-1) = "FFFFFFFF"</code>). <code>BIN$</code> formats 32-bit binary without leading zeros.</p>
+      <pre><code>10 PRINT STR$(42), CHR$(65), HEX$(255), BIN$(10)</code></pre>
+      <pre><code>42      A       FF      1010</code></pre>
+      <p class="kw-see">See also: <a href="math.html#kw-fstr"><code>FSTR$</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-repeat-str">
+      <div class="kw-head">
+        <h3><code>SPACE$ / STRING$</code></h3>
+        <a class="kw-anchor" href="#kw-repeat-str" aria-label="Link to SPACE$ / STRING$">#</a>
+      </div>
+      <p class="kw-syntax"><code>SPACE$(n)   |   STRING$(n, ch)</code></p>
+      <p><code>SPACE$(n)</code> returns <code>n</code> space characters. <code>STRING$(n, ch)</code> repeats <code>ch</code> (an ASCII code or a 1-character string) <code>n</code> times.</p>
+      <pre><code>10 PRINT &quot;[&quot; + SPACE$(3) + &quot;]&quot; + STRING$(5, &quot;-&quot;)</code></pre>
+      <pre><code>[   ]-----</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-case-trim">
+      <div class="kw-head">
+        <h3><code>UPPER$ / UCASE$ / LOWER$ / LCASE$ / TRIM$ / LTRIM$ / RTRIM$ / REPLACE$</code></h3>
+        <a class="kw-anchor" href="#kw-case-trim" aria-label="Link to UPPER$ / UCASE$ / LOWER$ / LCASE$ / TRIM$ / LTRIM$ / RTRIM$ / REPLACE$">#</a>
+      </div>
+      <p class="kw-syntax"><code>UPPER$(s$) | UCASE$(s$) | LOWER$(s$) | LCASE$(s$)
+TRIM$(s$) | LTRIM$(s$) | RTRIM$(s$)
+REPLACE$(s$, from$, to$)</code></p>
+      <p>Case conversion, whitespace trimming, and global substring replacement. <code>UCASE$</code> and <code>LCASE$</code> are aliases for <code>UPPER$</code> and <code>LOWER$</code>. <code>TRIM$</code> strips both leading and trailing ASCII whitespace; <code>LTRIM$</code> and <code>RTRIM$</code> strip one side. <code>REPLACE$</code> replaces every occurrence of <code>from$</code> with <code>to$</code> (empty <code>from$</code> returns <code>s$</code> unchanged).</p>
+      <pre><code>10 S$ = TRIM$(&quot;  hello world  &quot;)
+20 PRINT UPPER$(REPLACE$(S$, &quot;world&quot;, &quot;tiku&quot;))</code></pre>
+      <pre><code>HELLO TIKU</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-json">
+      <div class="kw-head">
+        <h3><code>JSON$ / STRIP$</code></h3>
+        <a class="kw-anchor" href="#kw-json" aria-label="Link to JSON$ / STRIP$">#</a>
+      </div>
+      <p class="kw-syntax"><code>JSON$(s$ | #n, path$)
+STRIP$(html$)</code></p>
+      <p><code>JSON$</code> extracts a scalar value from a JSON string or big buffer <code>#n</code> using a dotted path of object keys and 0-based array indices, returning <code>""</code> if absent. <code>STRIP$</code> renders HTML to plain text by removing tags, skipping <code>&lt;script&gt;</code> and <code>&lt;style&gt;</code> contents, decoding standard entities (<code>&amp;amp;</code>, <code>&amp;lt;</code>, <code>&amp;gt;</code>, <code>&amp;quot;</code>, <code>&amp;apos;</code>, <code>&amp;nbsp;</code>, <code>&amp;#NN;</code>), and turning block tags into line breaks.</p>
+      <pre><code>10 J$ = &quot;{\&quot;sensors\&quot;:[{\&quot;t\&quot;:235}]}&quot;
+20 PRINT JSON$(J$, &quot;sensors.0.t&quot;)
+30 PRINT STRIP$(&quot;&lt;p&gt;Hi &amp;amp; &lt;b&gt;ok&lt;/b&gt;&lt;/p&gt;&quot;)</code></pre>
+      <pre><code>235
+Hi &amp; ok</code></pre>
+      <p class="kw-see">See also: <a href="networking.html#kw-fetch"><code>FETCH</code></a>, <a href="networking.html#kw-browse"><code>BROWSE</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-crypto">
+      <div class="kw-head">
+        <h3><code>SHA256$ / HMAC$ / BASE64$</code></h3>
+        <a class="kw-anchor" href="#kw-crypto" aria-label="Link to SHA256$ / HMAC$ / BASE64$">#</a>
+      </div>
+      <p class="kw-syntax"><code>SHA256$(s$)   |   HMAC$(key$, msg$)   |   BASE64$(s$)</code></p>
+      <p>Built-in cryptographic digest and encoding helpers. <code>SHA256$</code> returns a 64-character lowercase hex SHA-256 digest. <code>HMAC$</code> returns 64-character lowercase hex HMAC-SHA256 (commonly paired with <a href="networking.html#kw-httpheader"><code>HTTPHEADER</code></a> to sign API requests). <code>BASE64$</code> encodes raw bytes using RFC 4648 Base64.</p>
+      <pre><code>10 PRINT BASE64$(&quot;tikuOS&quot;)
+20 PRINT LEFT$(SHA256$(&quot;hello&quot;), 16)
+30 PRINT LEFT$(HMAC$(&quot;key&quot;, &quot;msg&quot;), 16)</code></pre>
+      <pre><code>dGlrdU9T
+2cf24dba5fb0a30e
+2d93cbc1be167bcb</code></pre>
+      <p class="kw-see">See also: <a href="networking.html#kw-httpheader"><code>HTTPHEADER</code></a></p>
+    </article>
+    </section>
+    <div class="pager" aria-label="Chapter navigation">
+      <div><a href="control-flow.html">&larr; 3. Control Flow &amp; Errors</a></div>
+      <div><a href="math.html">5. Math &amp; Fixed-Point &rarr;</a></div>
+    </div>

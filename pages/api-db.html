@@ -1,0 +1,76 @@
+<!--
+title: NVM Database API
+description: Fixed-record tables stored in place on byte-addressable FRAM, MRAM, and RRAM with endurance verification, transactions, cursors, and aggregates.
+menu: api-db
+accent: indigo
+-->
+    <p class="crumb"><a href="api.html">API Reference</a> / NVM Database</p>
+    <div class="module-banner">Module · NVM Database</div>
+
+    <section>
+      <h2>In-Place NVM Database</h2>
+      <p>Built with <code>TIKU_DB_ENABLE=1</code>, TikuOS includes an embedded table engine that stores fixed-size records directly in place on byte-addressable non-volatile memory — FRAM (MSP430), MRAM (Ambiq Apollo, Renesas RA8P1), and RRAM (Nordic nRF54L). Sector-erased flash targets refuse the build at compile time.</p>
+      <p>Each table is a sequence-numbered ring with no head pointer to rewrite: inserts program only their own slot (echo, columns, then gate), deletes clear the gate, and transactions commit atomically via a per-table commit ring. Before creating a table on rated media, the engine checks whether the chosen ring capacity will outlast the declared insert rate and product lifetime.</p>
+      <p>Header: <code>kernel/db/tiku_db.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Limits, Types &amp; Constants</h2>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_DB_TABLES_MAX</code></td><td>8</td><td>Maximum tables inside one mounted database extent.</td></tr>
+        <tr><td><code>TIKU_DB_COLS_MAX</code></td><td>8</td><td>Maximum columns per table.</td></tr>
+        <tr><td><code>TIKU_DB_RECORD_MAX</code></td><td>256</td><td>Maximum padded record size in bytes.</td></tr>
+        <tr><td><code>TIKU_DB_NAME_MAX</code></td><td>16</td><td>Maximum table name length including NUL.</td></tr>
+        <tr><td><code>TIKU_DB_COL_NAME_MAX</code></td><td>14</td><td>Maximum column name length including NUL.</td></tr>
+        <tr><td><code>TIKU_DB_FILTERS_MAX</code></td><td>2</td><td>Maximum simultaneous column filters attached to one cursor.</td></tr>
+        <tr><td><code>TIKU_DB_OK</code></td><td>0</td><td>Operation succeeded.</td></tr>
+        <tr><td><code>TIKU_DB_I32</code></td><td>1</td><td>Signed 32-bit integer column.</td></tr>
+        <tr><td><code>TIKU_DB_U32</code></td><td>2</td><td>Unsigned 32-bit integer column.</td></tr>
+        <tr><td><code>TIKU_DB_Q3</code></td><td>3</td><td>Fixed-point column scaled by 1000 per unit (matches Tiku BASIC Q.3).</td></tr>
+        <tr><td><code>TIKU_DB_T64</code></td><td>4</td><td>Signed 64-bit timestamp column.</td></tr>
+        <tr><td><code>TIKU_DB_TEXT</code></td><td>5</td><td>NUL-padded text column of fixed byte width.</td></tr>
+        <tr><td><code>TIKU_DB_BYTES</code></td><td>6</td><td>Raw binary byte column of fixed width.</td></tr>
+        <tr><td><code>TIKU_DB_RING</code></td><td>0</td><td>Retention policy that overwrites the oldest slot once full.</td></tr>
+        <tr><td><code>TIKU_DB_KEEP</code></td><td>1</td><td>Retention policy that returns <code>TIKU_DB_ERR_FULL</code> once full.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Extents &amp; Tables</h2>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_db_format(db, be, media, identity)</code></td><td>Writes an empty extent over backend <code>be</code> with medium descriptor <code>media</code> and mounts it.</td></tr>
+        <tr><td><code>tiku_db_mount(db, be, media)</code></td><td>Mounts an existing extent without writing to NVM, deriving every live table's sequence state from its slots.</td></tr>
+        <tr><td><code>tiku_db_probe(be, media, tables)</code></td><td>Inspects an extent header without mounting and reports the number of table entries in <code>*tables</code>.</td></tr>
+        <tr><td><code>tiku_db_create(db, name, cols, ncols, spec, needed)</code></td><td>Creates a table with schema <code>cols</code> and retention/endurance specification <code>spec</code>. Returns the table index, or <code>TIKU_DB_ERR_LIFE</code> with the required ring capacity in <code>*needed</code>.</td></tr>
+        <tr><td><code>tiku_db_drop(db, table)</code></td><td>Retires table index <code>table</code> so its extent block can be reused.</td></tr>
+        <tr><td><code>tiku_db_open(db, name)</code></td><td>Looks up a live table by name and returns its index or <code>TIKU_DB_ERR_NOTFOUND</code>.</td></tr>
+        <tr><td><code>tiku_db_info(db, table, info)</code></td><td>Fills <code>info</code> with the table's name, column count, record size, capacity, and declared rate/life.</td></tr>
+        <tr><td><code>tiku_db_column(db, table, col, out)</code></td><td>Describes column index <code>col</code> including its type, byte width, and record offset.</td></tr>
+        <tr><td><code>tiku_db_stat(db, table, st)</code></td><td>Reports live record count, wrap laps, transaction state, and estimated days of endurance remaining.</td></tr>
+        <tr><td><code>tiku_db_capacity_for_life(media, spec)</code></td><td>Calculates the minimum record ring capacity required to meet <code>spec</code>'s rate and life on <code>media</code>.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Records, Transactions &amp; Queries</h2>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_db_insert(db, table, vals, seq)</code></td><td>Appends one record in schema order and writes its assigned sequence number to <code>*seq</code>.</td></tr>
+        <tr><td><code>tiku_db_delete(db, table, seq)</code></td><td>Clears the commit gate of record <code>seq</code>; returns <code>TIKU_DB_ERR_NOTFOUND</code> if not live.</td></tr>
+        <tr><td><code>tiku_db_get(db, table, seq, row)</code></td><td>Locates visible record <code>seq</code> in place without copying into SRAM.</td></tr>
+        <tr><td><code>tiku_db_row_num(row, col)</code></td><td>Reads numeric column <code>col</code> from <code>row</code> widened to <code>int64_t</code>.</td></tr>
+        <tr><td><code>tiku_db_row_bytes(row, col, len)</code></td><td>Returns a direct pointer into NVM for <code>TEXT</code> or <code>BYTES</code> column <code>col</code> and writes its length to <code>*len</code>.</td></tr>
+        <tr><td><code>tiku_db_begin(db, table)</code></td><td>Opens a transaction on <code>table</code> so subsequent inserts remain hidden from readers until commit.</td></tr>
+        <tr><td><code>tiku_db_commit(db, table)</code></td><td>Publishes all records inserted during the open transaction in a single commit-ring write.</td></tr>
+        <tr><td><code>tiku_db_abort(db, table)</code></td><td>Deletes uncommitted transaction records and closes the transaction entry.</td></tr>
+        <tr><td><code>tiku_db_scan(db, table, cur)</code></td><td>Initializes cursor <code>cur</code> over all visible records from oldest to newest.</td></tr>
+        <tr><td><code>tiku_db_last(db, table, n, cur)</code></td><td>Initializes cursor <code>cur</code> over the newest <code>n</code> visible records in descending order.</td></tr>
+        <tr><td><code>tiku_db_filter(cur, col, op, val)</code></td><td>Attaches a column comparison (<code>TIKU_DB_EQ</code> through <code>TIKU_DB_GE</code>) to cursor <code>cur</code>.</td></tr>
+        <tr><td><code>tiku_db_limit(cur, n)</code></td><td>Caps cursor <code>cur</code> to return at most <code>n</code> additional matching rows.</td></tr>
+        <tr><td><code>tiku_db_next(cur, row)</code></td><td>Advances <code>cur</code> to the next matching row; returns 1 with <code>row</code> populated, 0 at end, or a negative error code.</td></tr>
+        <tr><td><code>tiku_db_agg(cur, col, out)</code></td><td>Computes count, minimum, maximum, sum, and mean of numeric column <code>col</code> across cursor <code>cur</code>.</td></tr>
+        <tr><td><code>tiku_db_delete_matching(cur, deleted)</code></td><td>Deletes every record yielded by <code>cur</code> and reports the deleted count in <code>*deleted</code>.</td></tr>
+      </table>
+    </section>

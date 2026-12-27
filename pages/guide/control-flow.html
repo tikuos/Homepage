@@ -1,0 +1,278 @@
+<!--
+title: BASIC: Control Flow
+description: TikuOS BASIC Guide
+menu: guide-control
+accent: slate
+-->
+<p class="crumb"><a href="index.html">BASIC Guide</a> / 3. Control Flow, Subroutines &amp; Errors</p>
+<section>
+  <h2>3. Control Flow, Subroutines &amp; Errors</h2>
+  <p class="lead">Conditionals, SELECT CASE, counted and conditional loops, parameterized SUB blocks with locals, DEF FN functions, and ON ERROR recovery.</p>
+</section>
+
+<p class="page-toc"><strong>On this page</strong><a href="#branching">Branching &amp; Loops</a><a href="#subroutines">Subroutines &amp; DEF FN</a><a href="#errors">Error Handling &amp; Codes</a></p>
+    <section id="branching">
+      <h2>Branching and Loops</h2>
+      
+    <article class="kw-entry" id="kw-if">
+      <div class="kw-head">
+        <h3><code>IF / THEN / ELSEIF / ELSE / ENDIF</code></h3>
+        <a class="kw-anchor" href="#kw-if" aria-label="Link to IF / THEN / ELSEIF / ELSE / ENDIF">#</a>
+      </div>
+      <p class="kw-syntax"><code>IF cond THEN stmt [: stmt] [ELSE stmt]
+IF cond THEN
+  ...
+ELSEIF cond THEN
+  ...
+ELSE
+  ...
+ENDIF</code></p>
+      <p>Evaluates <code>cond</code> (nonzero is true) and executes the matching branch. Supports both single-line and multi-line block forms. Both <code>ENDIF</code> and <code>END IF</code> close a block. String comparisons (<code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>) are supported directly inside <code>IF</code> and <code>ELSEIF</code> conditions.</p>
+      <pre><code>10 T = VFSREAD(&quot;/dev/adc/temp&quot;)
+20 IF T &gt; 800 THEN
+30   PRINT &quot;high&quot;
+40 ELSEIF T &gt; 400 THEN
+50   PRINT &quot;warm&quot;
+60 ELSE
+70   PRINT &quot;cool&quot;
+80 ENDIF</code></pre>
+      <p class="kw-see">See also: <a href="#kw-select"><code>SELECT CASE</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-select">
+      <div class="kw-head">
+        <h3><code>SELECT / CASE / END SELECT</code></h3>
+        <a class="kw-anchor" href="#kw-select" aria-label="Link to SELECT / CASE / END SELECT">#</a>
+      </div>
+      <p class="kw-syntax"><code>SELECT CASE expr
+  CASE v1 [, v2 ...]
+  CASE a TO b
+  CASE ELSE
+END SELECT</code></p>
+      <p>Evaluates integer <code>expr</code> once and jumps to the first matching <code>CASE</code> arm inside a running program. Arms may match comma-separated values, inclusive ranges with <code>TO</code>, or a fallback <code>CASE ELSE</code>. Requires <code>END SELECT</code>.</p>
+      <pre><code>10 CODE = HTTPSTATUS()
+20 SELECT CASE CODE
+30   CASE 200, 201
+40     PRINT &quot;ok&quot;
+50   CASE 400 TO 499
+60     PRINT &quot;client error&quot;
+70   CASE ELSE
+80     PRINT &quot;other:&quot;; CODE
+90 END SELECT</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-for">
+      <div class="kw-head">
+        <h3><code>FOR / TO / STEP / NEXT</code></h3>
+        <a class="kw-anchor" href="#kw-for" aria-label="Link to FOR / TO / STEP / NEXT">#</a>
+      </div>
+      <p class="kw-syntax"><code>FOR var = start TO limit [STEP inc]
+  ...
+NEXT [var]</code></p>
+      <p>Counted loop. <code>STEP</code> defaults to <code>1</code>; negative increments count downward. Use <code>EXIT FOR</code> to break out early or <code>CONTINUE FOR</code> to jump straight to the next step.</p>
+      <pre><code>10 FOR I = 10 TO 0 STEP -2
+20   PRINT I;
+30 NEXT I
+40 PRINT</code></pre>
+      <pre><code>10 8 6 4 2 0</code></pre>
+      <p class="kw-see">See also: <a href="#kw-exit"><code>EXIT</code></a>, <a href="#kw-continue"><code>CONTINUE</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-while">
+      <div class="kw-head">
+        <h3><code>WHILE / WEND</code></h3>
+        <a class="kw-anchor" href="#kw-while" aria-label="Link to WHILE / WEND">#</a>
+      </div>
+      <p class="kw-syntax"><code>WHILE cond
+  ...
+WEND</code></p>
+      <p>Pre-tested loop that repeats while <code>cond</code> is nonzero (supports numeric and string comparisons). If <code>cond</code> is initially zero, the body does not execute.</p>
+      <pre><code>10 N = 1
+20 WHILE N &lt; 100
+30   N = N * 2
+40 WEND
+50 PRINT N</code></pre>
+      <pre><code>128</code></pre>
+      <p class="kw-see">See also: <a href="#kw-repeat"><code>REPEAT / UNTIL</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-repeat">
+      <div class="kw-head">
+        <h3><code>REPEAT / UNTIL</code></h3>
+        <a class="kw-anchor" href="#kw-repeat" aria-label="Link to REPEAT / UNTIL">#</a>
+      </div>
+      <p class="kw-syntax"><code>REPEAT
+  ...
+UNTIL cond</code></p>
+      <p>Post-tested loop that executes the body at least once and stops when <code>cond</code> evaluates to nonzero.</p>
+      <pre><code>10 REPEAT
+20   K$ = INKEY$
+30   DELAY 50
+40 UNTIL K$ &lt;&gt; &quot;&quot;
+50 PRINT &quot;Pressed: &quot;; K$</code></pre>
+      <p class="kw-see">See also: <a href="#kw-while"><code>WHILE / WEND</code></a>, <a href="io-strings.html#kw-inkey"><code>INKEY$</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-exit">
+      <div class="kw-head">
+        <h3><code>EXIT</code></h3>
+        <a class="kw-anchor" href="#kw-exit" aria-label="Link to EXIT">#</a>
+      </div>
+      <p class="kw-syntax"><code>EXIT FOR | EXIT WHILE | EXIT REPEAT | EXIT SUB</code></p>
+      <p>Leaves the innermost enclosing loop of the named kind, or returns early from a <code>SUB</code> (restoring saved parameters and <code>LOCAL</code> variables). At the bare REPL prompt, <code>EXIT</code> also leaves BASIC (alias for <a href="repl-debug.html#kw-bye"><code>BYE</code></a>).</p>
+      <pre><code>10 FOR I = 1 TO 100
+20   IF I * I &gt; 50 THEN EXIT FOR
+30 NEXT I
+40 PRINT I</code></pre>
+      <pre><code>8</code></pre>
+      <p class="kw-see">See also: <a href="#kw-continue"><code>CONTINUE</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-continue">
+      <div class="kw-head">
+        <h3><code>CONTINUE</code></h3>
+        <a class="kw-anchor" href="#kw-continue" aria-label="Link to CONTINUE">#</a>
+      </div>
+      <p class="kw-syntax"><code>CONTINUE FOR | CONTINUE WHILE | CONTINUE REPEAT</code></p>
+      <p>Skips the remainder of the current loop body and jumps to the loop's next iteration check (advancing the <code>FOR</code> index before retesting).</p>
+      <pre><code>10 FOR I = 1 TO 6
+20   IF I MOD 2 = 0 THEN CONTINUE FOR
+30   PRINT I;
+40 NEXT I : PRINT</code></pre>
+      <pre><code>1 3 5</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-goto">
+      <div class="kw-head">
+        <h3><code>GOTO</code></h3>
+        <a class="kw-anchor" href="#kw-goto" aria-label="Link to GOTO">#</a>
+      </div>
+      <p class="kw-syntax"><code>GOTO line   |   GOTO label</code></p>
+      <p>Transfers execution unconditionally to the given line number or line label.</p>
+      <pre><code>10 loop:
+20 PRINT VFSREAD(&quot;/sys/uptime&quot;)
+30 DELAY 1000
+40 GOTO loop</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-on">
+      <div class="kw-head">
+        <h3><code>ON ... GOTO / ON ... GOSUB</code></h3>
+        <a class="kw-anchor" href="#kw-on" aria-label="Link to ON ... GOTO / ON ... GOSUB">#</a>
+      </div>
+      <p class="kw-syntax"><code>ON expr GOTO target1, target2, ...
+ON expr GOSUB target1, target2, ...</code></p>
+      <p>1-based computed branch or subroutine call. When <code>expr</code> equals <code>1</code>, jumps to <code>target1</code>, and so on. Values below <code>1</code> or past the end of the list do nothing and fall through. <code>ON</code> also introduces <a href="#kw-onerror"><code>ON ERROR</code></a>, <a href="vfs-hardware.html#kw-every"><code>ON TIMER</code></a>, and <a href="vfs-hardware.html#kw-onchange"><code>ON CHANGE</code></a>.</p>
+      <pre><code>10 MODE = 2
+20 ON MODE GOSUB 100, 200
+30 END
+100 PRINT &quot;mode 1&quot; : RETURN
+200 PRINT &quot;mode 2&quot; : RETURN</code></pre>
+      <pre><code>mode 2</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-stop">
+      <div class="kw-head">
+        <h3><code>STOP / END</code></h3>
+        <a class="kw-anchor" href="#kw-stop" aria-label="Link to STOP / END">#</a>
+      </div>
+      <p class="kw-syntax"><code>STOP   |   END</code></p>
+      <p>Terminates execution of the running program and returns to the REPL (or completes a headless MCP job). <code>END</code> also appears in compound closers <code>END IF</code> and <code>END SELECT</code>.</p>
+      <pre><code>10 IF NETUP() = 0 THEN PRINT &quot;offline&quot; : END
+20 PRINT IPADDR$()</code></pre>
+    </article>
+    </section>
+    <section id="subroutines">
+      <h2>Subroutines and User Functions</h2>
+      
+    <article class="kw-entry" id="kw-gosub">
+      <div class="kw-head">
+        <h3><code>GOSUB / RETURN</code></h3>
+        <a class="kw-anchor" href="#kw-gosub" aria-label="Link to GOSUB / RETURN">#</a>
+      </div>
+      <p class="kw-syntax"><code>GOSUB target
+...
+RETURN</code></p>
+      <p>Parameterless subroutine call using the GOSUB return stack. Targets may be line numbers or labels.</p>
+      <pre><code>10 GOSUB banner
+20 END
+30 banner:
+40 PRINT &quot;TikuOS node &quot;; VFSREAD$(&quot;/sys/device/name&quot;)
+50 RETURN</code></pre>
+      <p class="kw-see">See also: <a href="#kw-sub"><code>SUB / CALL</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-sub">
+      <div class="kw-head">
+        <h3><code>SUB / ENDSUB / CALL / LOCAL / RESULT</code></h3>
+        <a class="kw-anchor" href="#kw-sub" aria-label="Link to SUB / ENDSUB / CALL / LOCAL / RESULT">#</a>
+      </div>
+      <p class="kw-syntax"><code>SUB name(p1 [, p2 ...])
+  LOCAL tmp1 [, tmp2 ...]
+  RESULT expr
+ENDSUB
+CALL name(arg1 [, arg2 ...])</code></p>
+      <p>Defines and calls parameterized subroutines with lexical save/restore of parameters and locals. <code>CALL</code> pushes each parameter's prior value onto the scope stack and binds the call arguments; <code>LOCAL</code> pushes and zeros additional scratch variables; <code>ENDSUB</code> (or <code>EXIT SUB</code>) restores them. Assign a numeric return value with <code>RESULT expr</code> and read bare <code>RESULT</code> (no parentheses) in the caller. Falling through a <code>SUB</code> header skips to the line after <code>ENDSUB</code>; <code>SUB</code> blocks cannot nest. Files containing only <code>SUB</code> blocks and comments can be merged with <a href="repl-debug.html#kw-import"><code>IMPORT</code></a>.</p>
+      <pre><code>10 CALL CLAMP(1200, 0, 1000)
+20 PRINT &quot;clamped=&quot;; RESULT
+30 END
+40 SUB CLAMP(V, LO, HI)
+50   LOCAL R
+60   R = V
+70   IF R &lt; LO THEN R = LO
+80   IF R &gt; HI THEN R = HI
+90   RESULT R
+100 ENDSUB</code></pre>
+      <pre><code>clamped=1000</code></pre>
+      <p class="kw-see">See also: <a href="repl-debug.html#kw-import"><code>IMPORT</code></a>, <a href="#kw-deffn"><code>DEF FN</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-deffn">
+      <div class="kw-head">
+        <h3><code>DEF / FN</code></h3>
+        <a class="kw-anchor" href="#kw-deffn" aria-label="Link to DEF / FN">#</a>
+      </div>
+      <p class="kw-syntax"><code>DEF FN name(a [, b ...]) = expr</code></p>
+      <p>Registers a one-line numeric user function. Its body is stored as text and evaluated on each call. Up to <code>TIKU_BASIC_DEFN_ARGS</code> single-letter numeric parameters are saved before evaluation and restored afterward, so <code>DEF FN INC(X) = X + 1</code> leaves caller variable <code>X</code> unchanged.</p>
+      <pre><code>10 DEF FN C2F(C) = C * 9 / 5 + 32
+20 X = 25
+30 PRINT C2F(X); &quot;F (X still&quot;; X; &quot;)&quot;</code></pre>
+      <pre><code>77F (X still 25)</code></pre>
+    </article>
+    </section>
+    <section id="errors">
+      <h2>Error Handling</h2>
+      
+    <article class="kw-entry" id="kw-onerror">
+      <div class="kw-head">
+        <h3><code>ON ERROR / RESUME</code></h3>
+        <a class="kw-anchor" href="#kw-onerror" aria-label="Link to ON ERROR / RESUME">#</a>
+      </div>
+      <p class="kw-syntax"><code>ON ERROR GOTO line | 0
+RESUME [NEXT | line]</code></p>
+      <p>Installs a runtime error handler (<code>ON ERROR GOTO 0</code> disables it). When a runtime error occurs, execution jumps to the handler with <a href="#kw-err"><code>ERR()</code></a> and <code>ERL()</code> populated. Inside the handler, bare <code>RESUME</code> retries the faulting line, <code>RESUME NEXT</code> continues at the line after it, and <code>RESUME line</code> jumps to an explicit line number.</p>
+      <pre><code>10 ON ERROR GOTO 100
+20 X = 10 / 0
+30 PRINT &quot;Recovered, continuing&quot;
+40 END
+100 PRINT &quot;Error&quot;; ERR(); &quot;at line&quot;; ERL()
+110 RESUME NEXT</code></pre>
+      <pre><code>Error 5 at line 20
+Recovered, continuing</code></pre>
+      <p class="kw-see">See also: <a href="#kw-err"><code>ERR() / ERL()</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-err">
+      <div class="kw-head">
+        <h3><code>ERR() / ERL()</code></h3>
+        <a class="kw-anchor" href="#kw-err" aria-label="Link to ERR() / ERL()">#</a>
+      </div>
+      <p class="kw-syntax"><code>ERR()   |   ERL()</code></p>
+      <p>Error introspection functions for <code>ON ERROR</code> handlers. <code>ERR()</code> returns the error category (<code>1..8</code>) and <code>ERL()</code> returns the faulting line number.</p>
+      <table class="guide-table">
+        <thead><tr><th>Code</th><th>Constant</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>1</code></td><td><code>TIKU_BASIC_ERR_GENERAL</code></td><td>Uncategorized runtime error</td></tr>
+          <tr><td><code>2</code></td><td><code>TIKU_BASIC_ERR_SYNTAX</code></td><td>Malformed statement or expression</td></tr>
+          <tr><td><code>3</code></td><td><code>TIKU_BASIC_ERR_TYPE</code></td><td>String/number type mismatch</td></tr>
+          <tr><td><code>4</code></td><td><code>TIKU_BASIC_ERR_RANGE</code></td><td>Array subscript or argument out of bounds</td></tr>
+          <tr><td><code>5</code></td><td><code>TIKU_BASIC_ERR_DIVZERO</code></td><td>Division or <code>MOD</code> by zero</td></tr>
+          <tr><td><code>6</code></td><td><code>TIKU_BASIC_ERR_NET</code></td><td>HTTP, TLS, MQTT, or socket failure</td></tr>
+          <tr><td><code>7</code></td><td><code>TIKU_BASIC_ERR_IO</code></td><td>VFS, file, or device I/O failure</td></tr>
+          <tr><td><code>8</code></td><td><code>TIKU_BASIC_ERR_NOMEM</code></td><td>String heap, header buffer, or arena exhausted</td></tr>
+        </tbody>
+      </table>
+    </article>
+    </section>
+    <div class="pager" aria-label="Chapter navigation">
+      <div><a href="language.html">&larr; 2. Language &amp; Data</a></div>
+      <div><a href="io-strings.html">4. I/O, Strings &amp; Crypto &rarr;</a></div>
+    </div>

@@ -1,0 +1,88 @@
+<!--
+title: File Stores &amp; FAT32 API
+description: Power-cut-safe /data file store (TFS) with atomic overwrite, streaming writes, rename, and read leases, plus the read-only FAT32 volume reader.
+menu: api-fs
+accent: teal
+-->
+    <p class="crumb"><a href="api.html">API Reference</a> / File Stores &amp; FAT32</p>
+    <div class="module-banner">Module · File Stores &amp; FAT32</div>
+
+    <section>
+      <h2>File Stores</h2>
+      <p>TikuOS provides two core file storage layers under <code>kernel/fs/</code>: the <strong>Tiku File Store (TFS)</strong> backing <code>/data</code> over FRAM, MRAM, RRAM, or flash with single-word atomic commits and whole-file replacement, and a zero-allocation read-only <strong>FAT32 reader</strong> for SD cards and eMMC media prepared on a host computer.</p>
+      <p>Headers: <code>kernel/fs/tiku_tfs.h</code>, <code>kernel/fs/tiku_fat.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Tiku File Store (<code>/data</code>)</h2>
+      <p class="muted">Header: <code>kernel/fs/tiku_tfs.h</code></p>
+      <p>Files occupy one or more contiguous fixed-size slots (one slot per file on MSP430). Every overwrite writes the new data into free slots before publishing one 32-bit commit word, leaving the previous file contents intact if power fails mid-write. On rated byte-addressable media (RRAM and MRAM), <code>TIKU_TFS_ROTATE</code> rotates replacements across free entries and slots to spread wear.</p>
+
+      <h3>Constants</h3>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_TFS_NAME_MAX</code></td><td>24</td><td>Maximum file name length in bytes, including the terminating NUL.</td></tr>
+        <tr><td><code>TIKU_TFS_LOCATE_STEP</code></td><td>4096</td><td>Byte alignment step used when scanning a carved NVM region for a store header.</td></tr>
+      </table>
+
+      <h3>Mount, Format &amp; Inspection</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_tfs_mount(fs, be)</code></td><td>Mounts an existing store over backend <code>be</code> without formatting it. Returns <code>TFS_OK</code>, <code>TFS_ERR_NOSTORE</code>, or <code>TFS_ERR_GEOMETRY</code>.</td></tr>
+        <tr><td><code>tiku_tfs_init(fs, be)</code></td><td>Binds backend <code>be</code> and formats a fresh empty store.</td></tr>
+        <tr><td><code>tiku_tfs_format(fs)</code></td><td>Reformats an already-bound store, removing all existing files.</td></tr>
+        <tr><td><code>tiku_tfs_probe(be, out)</code></td><td>Classifies the NVM extent at <code>be</code> without writing to it and fills <code>out</code> with live entry and byte counts.</td></tr>
+        <tr><td><code>tiku_tfs_free_files(fs)</code></td><td>Returns the number of free directory entries in a mounted store.</td></tr>
+        <tr><td><code>tiku_tfs_used_slots(fs)</code></td><td>Returns the number of data slots currently in use, including any open write reservation.</td></tr>
+        <tr><td><code>tiku_tfs_pace_s(fs, bytes, life_days)</code></td><td>Computes the shortest interval in seconds between overwrites of a <code>bytes</code>-sized file to meet a <code>life_days</code> endurance target (0 when the medium has no rated wear limit).</td></tr>
+      </table>
+
+      <h3>File Operations, Streaming &amp; Leases</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_tfs_create(fs, name)</code></td><td>Creates an empty file named <code>name</code>; returns <code>TFS_ERR_EXISTS</code> if already present.</td></tr>
+        <tr><td><code>tiku_tfs_write(fs, name, data, len)</code></td><td>Atomically creates or replaces <code>name</code> with <code>len</code> bytes from <code>data</code>.</td></tr>
+        <tr><td><code>tiku_tfs_open_w(fs, w, name, max_len)</code></td><td>Opens a streamed write reserving contiguous slots for up to <code>max_len</code> bytes without modifying the directory until commit.</td></tr>
+        <tr><td><code>tiku_tfs_write_chunk(w, data, len)</code></td><td>Appends <code>len</code> bytes to an open streamed write <code>w</code>.</td></tr>
+        <tr><td><code>tiku_tfs_commit(w)</code></td><td>Publishes an open streamed write atomically and releases any unused tail slots and old file run.</td></tr>
+        <tr><td><code>tiku_tfs_abort(w)</code></td><td>Discards an open streamed write, preserving the previous file contents.</td></tr>
+        <tr><td><code>tiku_tfs_read(fs, name, buf, max, out_len)</code></td><td>Copies up to <code>max</code> bytes of <code>name</code> into <code>buf</code> and stores the true length in <code>out_len</code>.</td></tr>
+        <tr><td><code>tiku_tfs_map(fs, name, p, len)</code></td><td>Returns a direct read-only pointer <code>*p</code> and byte count <code>*len</code> into the contiguous NVM data run without copying.</td></tr>
+        <tr><td><code>tiku_tfs_rename(fs, from, to)</code></td><td>Atomically renames <code>from</code> to <code>to</code> (replacing any existing target) without copying file data.</td></tr>
+        <tr><td><code>tiku_tfs_delete(fs, name)</code></td><td>Deletes <code>name</code> and releases its data slots.</td></tr>
+        <tr><td><code>tiku_tfs_stat(fs, name, len)</code></td><td>Queries the byte length of <code>name</code> without reading its contents.</td></tr>
+        <tr><td><code>tiku_tfs_list(fs, cb, ctx)</code></td><td>Invokes <code>cb(name, len, ctx)</code> for every live file in the store and returns the total count.</td></tr>
+        <tr><td><code>tiku_tfs_list_dir(fs, prefix, cb, ctx)</code></td><td>Enumerates immediate files and subdirectories under path prefix <code>prefix</code> (use <code>""</code> for the root).</td></tr>
+        <tr><td><code>tiku_tfs_hold(fs, hold)</code></td><td>Acquires a read lease blocking writes, deletes, formats, and remounts while mapped pointers are in use.</td></tr>
+        <tr><td><code>tiku_tfs_release(hold)</code></td><td>Releases a read lease acquired with <code>tiku_tfs_hold()</code>.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>FAT32 Reader</h2>
+      <p class="muted">Header: <code>kernel/fs/tiku_fat.h</code></p>
+      <p>Reads MBR-partitioned or whole-device FAT32 volumes through a caller-supplied 512-byte sector callback, supporting long file names, seeking, cluster-run enumeration, and chain verification.</p>
+
+      <h3>Constants</h3>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_FAT_SECTOR</code></td><td>512</td><td>Block sector size in bytes.</td></tr>
+        <tr><td><code>TIKU_FAT_NAME_MAX</code></td><td>128</td><td>Maximum decoded file name buffer size including NUL.</td></tr>
+        <tr><td><code>TIKU_FAT_PATH_MAX</code></td><td>255</td><td>Maximum path length excluding NUL.</td></tr>
+        <tr><td><code>TIKU_FAT_OK</code></td><td>0</td><td>Operation succeeded.</td></tr>
+      </table>
+
+      <h3>Functions</h3>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_fat_mount(fs, read, ctx)</code></td><td>Locates the FAT32 partition, validates the BIOS Parameter Block, and populates <code>fs</code>.</td></tr>
+        <tr><td><code>tiku_fat_opendir(fs, path, dir)</code></td><td>Opens directory <code>path</code> (pass <code>"/"</code> for the root directory).</td></tr>
+        <tr><td><code>tiku_fat_readdir(fs, dir, out)</code></td><td>Reads the next directory entry into <code>out</code>, returning <code>TIKU_FAT_ERR_NOENT</code> at the end.</td></tr>
+        <tr><td><code>tiku_fat_open(fs, path, f)</code></td><td>Resolves <code>path</code> to a file and initializes handle <code>f</code>.</td></tr>
+        <tr><td><code>tiku_fat_read(fs, f, buf, n)</code></td><td>Reads up to <code>n</code> bytes at the current position; returns bytes read (0 at EOF) or a negative error code.</td></tr>
+        <tr><td><code>tiku_fat_seek(fs, f, pos)</code></td><td>Seeks to absolute byte offset <code>pos</code> within the file.</td></tr>
+        <tr><td><code>tiku_fat_runs(fs, f, cb, ctx)</code></td><td>Walks the file's cluster chain and invokes <code>cb</code> once per contiguous LBA run for bulk block transfers.</td></tr>
+        <tr><td><code>tiku_fat_verify(fs, f)</code></td><td>Validates the entire cluster chain against file size and checks for cluster loops.</td></tr>
+        <tr><td><code>tiku_fat_strerror(e)</code></td><td>Returns a short diagnostic string for error code <code>e</code>.</td></tr>
+      </table>
+    </section>

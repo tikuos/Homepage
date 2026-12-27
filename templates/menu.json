@@ -1,22 +1,47 @@
 [
-  {"group": "Pages", "items": [
+  {"group": "Start", "items": [
     {"id": "index", "href": "index.html", "label": "Home"},
     {"id": "getting-started", "href": "getting-started.html", "label": "Getting Started"},
     {"id": "support-platforms", "href": "support-platforms.html", "label": "Boards"},
-    {"id": "releases", "href": "releases.html", "label": "Releases"},
+    {"id": "releases", "href": "releases.html", "label": "Releases"}
+  ]},
+  {"group": "Using TikuOS", "items": [
+    {"id": "shell", "href": "shell.html", "label": "Shell &amp; Filesystem"},
+    {"id": "guide", "href": "guide/index.html", "label": "BASIC Guide", "children": [
+      {"id": "guide-start", "href": "guide/getting-started.html", "label": "Getting Started"},
+      {"id": "guide-language", "href": "guide/language.html", "label": "Language Basics"},
+      {"id": "guide-control", "href": "guide/control-flow.html", "label": "Control Flow"},
+      {"id": "guide-io", "href": "guide/io-strings.html", "label": "I/O &amp; Strings"},
+      {"id": "guide-math", "href": "guide/math.html", "label": "Math &amp; Logic"},
+      {"id": "guide-vfs", "href": "guide/vfs-hardware.html", "label": "VFS &amp; Hardware"},
+      {"id": "guide-net", "href": "guide/networking.html", "label": "Networking"},
+      {"id": "guide-repl", "href": "guide/repl-debug.html", "label": "REPL &amp; Debug"},
+      {"id": "guide-ext", "href": "guide/extensions.html", "label": "Extensions"},
+      {"id": "guide-keywords", "href": "guide/keywords.html", "label": "A&ndash;Z Keywords"}
+    ]},
+    {"id": "agents", "href": "agents.html", "label": "AI Agents &amp; MCP"},
+    {"id": "ecosystem", "href": "ecosystem.html", "label": "Ecosystem &amp; TikuSurface"}
+  ]},
+  {"group": "Reference", "items": [
     {"id": "architecture", "href": "architecture.html", "label": "Architecture"},
     {"id": "api", "href": "api.html", "label": "API Reference", "children": [
       {"id": "api-process", "href": "api-process.html", "label": "Process &amp; Scheduler"},
       {"id": "api-timers", "href": "api-timers.html", "label": "Timers &amp; Clock"},
       {"id": "api-vfs", "href": "api-vfs.html", "label": "Virtual Filesystem"},
       {"id": "api-memory", "href": "api-memory.html", "label": "Memory Management"},
-      {"id": "api-cpu", "href": "api-cpu.html", "label": "CPU &amp; Watchdog"}
+      {"id": "api-cpu", "href": "api-cpu.html", "label": "CPU &amp; Watchdog"},
+      {"id": "api-threads", "href": "api-threads.html", "label": "Worker Threads"},
+      {"id": "api-fs", "href": "api-fs.html", "label": "File Stores"},
+      {"id": "api-db", "href": "api-db.html", "label": "NVM Database"},
+      {"id": "api-ipc", "href": "api-ipc.html", "label": "IPC &amp; Peers"},
+      {"id": "api-posix", "href": "api-posix.html", "label": "POSIX Library"},
+      {"id": "api-drivers", "href": "api-drivers.html", "label": "Driver Registry"}
     ]},
     {"id": "tiku-computers", "href": "tiku-computers.html", "label": "Tiku Computers"}
   ]},
-  {"group": "Resources", "items": [
-    {"id": "github", "href": "https://github.com/tikuos", "label": "GitHub"},
+  {"group": "Community", "items": [
     {"id": "publications", "href": "publications.html", "label": "Publications"},
-    {"id": "faq", "href": "faq.html", "label": "Questions"}
+    {"id": "faq", "href": "faq.html", "label": "Questions"},
+    {"id": "github", "href": "https://github.com/tikuos", "label": "GitHub"}
   ]}
 ]

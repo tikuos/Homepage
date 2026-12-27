@@ -1,0 +1,19 @@
+# Apache hosting rules for tiku-os.org (one.com)
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Redirect HTTP and www.tiku-os.org to canonical https://tiku-os.org
+  RewriteCond %{HTTPS} !=on [OR]
+  RewriteCond %{HTTP_HOST} ^www\.tiku-os\.org$ [NC]
+  RewriteRule ^(.*)$ https://tiku-os.org/$1 [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(woff2|jpeg|jpg|png|ico|svg)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  <FilesMatch "\.css$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+</IfModule>

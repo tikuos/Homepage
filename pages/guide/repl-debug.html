@@ -1,0 +1,138 @@
+<!--
+title: BASIC: REPL &amp; Debug
+description: TikuOS BASIC Guide
+menu: guide-repl
+accent: slate
+-->
+<p class="crumb"><a href="index.html">BASIC Guide</a> / 8. REPL, Storage, Checkpointing &amp; Debugger</p>
+<section>
+  <h2>8. REPL, Storage, Checkpointing &amp; Debugger</h2>
+  <p class="lead">Interactive REPL commands, named /data program slots, library IMPORT, RENUM/AUTO, power-failure PERSIST checkpoints, and the line debugger.</p>
+</section>
+
+<p class="page-toc"><strong>On this page</strong><a href="#repl-cmds">REPL &amp; Program Storage</a><a href="#persist-dbg">Checkpointing, Trace &amp; Debugger</a></p>
+    <section id="repl-cmds">
+      <h2>REPL and Program Storage Commands</h2>
+      
+    <article class="kw-entry" id="kw-run">
+      <div class="kw-head">
+        <h3><code>RUN / RUN RESUME</code></h3>
+        <a class="kw-anchor" href="#kw-run" aria-label="Link to RUN / RUN RESUME">#</a>
+      </div>
+      <p class="kw-syntax"><code>RUN   |   RUN RESUME</code></p>
+      <p><code>RUN</code> clears timers and runtime state and executes the stored program from its lowest line number. <code>RUN RESUME</code> restores execution state (program counter, variables, control-flow stacks) saved by <a href="#kw-persist"><code>PERSIST ON</code></a> after a reboot or power cut.</p>
+      <pre><code>&gt; RUN
+&gt; RUN RESUME</code></pre>
+      <p class="kw-see">See also: <a href="#kw-persist"><code>PERSIST</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-list-new">
+      <div class="kw-head">
+        <h3><code>LIST / NEW</code></h3>
+        <a class="kw-anchor" href="#kw-list-new" aria-label="Link to LIST / NEW">#</a>
+      </div>
+      <p class="kw-syntax"><code>LIST   |   NEW</code></p>
+      <p><code>LIST</code> expands crunched tokens back to readable source and prints all stored lines in ascending order. <code>NEW</code> clears the program in memory and rewinds variable and array storage.</p>
+      <pre><code>&gt; LIST
+10 PRINT &quot;hi&quot;
+&gt; NEW</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-save">
+      <div class="kw-head">
+        <h3><code>SAVE / LOAD / DIR</code></h3>
+        <a class="kw-anchor" href="#kw-save" aria-label="Link to SAVE / LOAD / DIR">#</a>
+      </div>
+      <p class="kw-syntax"><code>SAVE [&quot;name&quot;]   |   LOAD [&quot;name&quot;]   |   DIR</code></p>
+      <p>Stores and retrieves program text in durable <code>/data</code> slots. Without a name, <code>SAVE</code> and <code>LOAD</code> use the default slot (which <code>basic run</code> executes). With a name, programs live in named slots listed with their sizes by <code>DIR</code>.</p>
+      <pre><code>&gt; SAVE &quot;blink&quot;
+&gt; DIR
+&gt; LOAD &quot;blink&quot;</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-import">
+      <div class="kw-head">
+        <h3><code>IMPORT</code></h3>
+        <a class="kw-anchor" href="#kw-import" aria-label="Link to IMPORT">#</a>
+      </div>
+      <p class="kw-syntax"><code>IMPORT &quot;path&quot;</code></p>
+      <p>Merges a BASIC library file from <code>/data</code> into the current program (requires <code>TIKU_BASIC_SUBS_ENABLE</code>). Imported files may contain only <code>SUB</code> blocks and comments (up to 64 lines and 16 <code>SUB</code>s) with names not already defined in the main program. Imported lines are renumbered starting at the next multiple of 1000 above the program's highest line.</p>
+      <pre><code>&gt; IMPORT &quot;/data/mathlib.bas&quot;
+&gt; LIST</code></pre>
+      <p class="kw-see">See also: <a href="control-flow.html#kw-sub"><code>SUB / CALL</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-renum-auto">
+      <div class="kw-head">
+        <h3><code>RENUM / AUTO</code></h3>
+        <a class="kw-anchor" href="#kw-renum-auto" aria-label="Link to RENUM / AUTO">#</a>
+      </div>
+      <p class="kw-syntax"><code>RENUM [start [, step]]
+AUTO [start [, step]]   |   AUTO OFF</code></p>
+      <p><code>RENUM</code> renumbers every stored line (default start <code>10</code>, step <code>10</code>) and rewrites line targets in <code>GOTO</code>, <code>GOSUB</code>, <code>THEN</code>, <code>ON ... GOTO/GOSUB</code>, and <code>ON ERROR</code>. <code>AUTO</code> prompts with incrementing line numbers as you enter code (continuing from the end of the program when arguments are omitted); <code>AUTO OFF</code> stops auto-numbering.</p>
+      <pre><code>&gt; RENUM 100, 10
+&gt; AUTO 200, 10
+&gt; AUTO OFF</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-bye">
+      <div class="kw-head">
+        <h3><code>HELP / BYE / QUIT</code></h3>
+        <a class="kw-anchor" href="#kw-bye" aria-label="Link to HELP / BYE / QUIT">#</a>
+      </div>
+      <p class="kw-syntax"><code>HELP   |   BYE   |   QUIT   |   EXIT</code></p>
+      <p><code>HELP</code> prints the compiled-in keyword summary for the current target profile. <code>BYE</code>, <code>QUIT</code>, and bare <code>EXIT</code> leave the BASIC REPL and return to the TikuOS shell.</p>
+      <pre><code>&gt; HELP
+&gt; BYE</code></pre>
+    </article>
+    </section>
+    <section id="persist-dbg">
+      <h2>Checkpointing, Tracing, and Line Debugger</h2>
+      
+    <article class="kw-entry" id="kw-persist">
+      <div class="kw-head">
+        <h3><code>PERSIST</code></h3>
+        <a class="kw-anchor" href="#kw-persist" aria-label="Link to PERSIST">#</a>
+      </div>
+      <p class="kw-syntax"><code>PERSIST ON   |   PERSIST OFF</code></p>
+      <p>Arms or disarms power-failure-transparent checkpointing (<code>basic/tiku_basic_ckpt.inl</code>). While armed, Tiku BASIC snapshots live interpreter state to NVM, paced automatically over the store's wear-out budget (<code>TIKU_BASIC_CKPT_LIFE_DAYS</code>, default 10 years, and at least <code>TIKU_BASIC_CKPT_INTERVAL_S</code>). After a power loss, <code>basic resume</code> or <code>RUN RESUME</code> replays at most one checkpoint interval. <code>SAVE</code> keeps program source; <code>PERSIST</code> keeps live execution state.</p>
+      <pre><code>10 PERSIST ON
+20 N = N + 1
+30 PRINT &quot;count=&quot;; N
+40 SLEEP 10
+50 GOTO 20</code></pre>
+      <p class="kw-see">See also: <a href="#kw-run"><code>RUN RESUME</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-trace">
+      <div class="kw-head">
+        <h3><code>TRACE</code></h3>
+        <a class="kw-anchor" href="#kw-trace" aria-label="Link to TRACE">#</a>
+      </div>
+      <p class="kw-syntax"><code>TRACE ON   |   TRACE OFF</code></p>
+      <p>Prints each line number before executing it during <code>RUN</code>.</p>
+      <pre><code>&gt; TRACE ON
+&gt; RUN</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-debug">
+      <div class="kw-head">
+        <h3><code>DEBUG</code></h3>
+        <a class="kw-anchor" href="#kw-debug" aria-label="Link to DEBUG">#</a>
+      </div>
+      <p class="kw-syntax"><code>DEBUG ON | OFF | STEP | CONT | SNAP
+DEBUG BREAK line | CLEAR
+DEBUG WATCH name | CLEAR</code></p>
+      <p>Built-in non-intrusive line debugger (<code>basic/tiku_basic_debug.inl</code>; modifies no program state and evaluates no expressions). Enable with <code>DEBUG ON</code> before <code>RUN</code>: execution pauses before the first line and prints a <code>[TDBG PAUSED]</code> snapshot containing the line number and every watched variable. Step one line with <code>DEBUG STEP</code>, resume to the next breakpoint with <code>DEBUG CONT</code>, reprint the current snapshot with <code>DEBUG SNAP</code>, manage breakpoints with <code>DEBUG BREAK</code>, and watch existing variables with <code>DEBUG WATCH</code>. <code>DEBUG OFF</code> clears all breakpoints and watches.</p>
+      <pre><code>&gt; 10 S = 0
+&gt; 20 FOR I = 1 TO 3 : S = S + I : NEXT I
+&gt; 30 PRINT S
+&gt; DEBUG ON
+&gt; DEBUG WATCH S
+&gt; DEBUG BREAK 30
+&gt; RUN
+[TDBG PAUSED] line=10
+&gt; DEBUG CONT
+[TDBG PAUSED] line=30 S=6
+&gt; DEBUG CONT
+6
+[TDBG END]</code></pre>
+    </article>
+    </section>
+    <div class="pager" aria-label="Chapter navigation">
+      <div><a href="networking.html">&larr; 7. Networking, HTTPS &amp; BLE</a></div>
+      <div><a href="extensions.html">9. Extensions &amp; Modules &rarr;</a></div>
+    </div>

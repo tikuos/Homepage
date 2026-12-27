@@ -13,12 +13,14 @@ repository; no page on the host is edited there.
 - `static/`: files copied as they are: the stylesheet, the headline font,
   the logo, pictures.
 - `data/`: facts the pages show.  `tools/sync_facts.py` writes
-  `facts.json`, `boards.json` and `releases.json`; `release_notes.json` is
-  written by hand, one entry per release.
+  `facts.json`, `boards.json` and `releases.json`; `board_meta.json` holds
+  each board's verified `MCU=` / `BOARD=` build target and capabilities;
+  `release_notes.json` is written by hand, one entry per release.
 - `site.lock`: the TikuOS release the site describes (tag and commit) and
   the tikukits commit.
 - `legacy.txt`: pages whose text predates the pinned release.
-- `tools/`: the builder, the checks and their tests.
+- `tools/`: the builder (which also writes `sitemap.xml`), the checks and
+  their tests.
 - `_site/`: the built site (not tracked).
 
 ## Build and check
@@ -55,6 +57,15 @@ pinned commits: the directory above this one, or `TIKUOS_ROOT`.
   a row are read against the header by hand.
 - Prose follows TikuOS's `prose-style.md`; `make check` reads the banned
   words from the pinned tree.
+- **Editorial voice:** write for human engineers, researchers and makers
+  in warm, natural English. Address the reader directly ("you", "your
+  board") in guides and FAQ, and use "we" for TikuOS design choices.
+  Write complete sentences with real verbs — avoid clipped telegraphese
+  ("Boards has the table", "Each where built:"). Explain *why* a feature
+  matters in one sentence before listing flags or paths. Write "TikuOS" or
+  "the repository" instead of internal contributor jargon ("the tree",
+  "the pin"). Keep one consistent third-person present tense across API
+  reference tables ("Initializes...", "Returns...").
 - A page loads no file from another host: no fonts, scripts or counters.
 - A page rewritten for the pinned release leaves `legacy.txt`.
 - A new check comes with a test seen failing on the fault it guards.

@@ -1,0 +1,145 @@
+<!--
+title: BASIC: Networking
+description: TikuOS BASIC Guide
+menu: guide-net
+accent: slate
+-->
+<p class="crumb"><a href="index.html">BASIC Guide</a> / 7. Networking, TLS 1.3 HTTPS, MQTT &amp; BLE</p>
+<section>
+  <h2>7. Networking, TLS 1.3 HTTPS, MQTT &amp; BLE</h2>
+  <p class="lead">Verified TLS 1.3 HTTPS requests with custom headers and big buffers (#n), UDP datagrams, MQTT publish/subscribe, and BLE advertising, scanning, and serial links.</p>
+</section>
+
+<p class="page-toc"><strong>On this page</strong><a href="#ip-http">IPv4, TLS 1.3 HTTPS, UDP &amp; MQTT</a><a href="#ble">Bluetooth Low Energy (BLE)</a></p>
+    <section id="ip-http">
+      <h2>IPv4, Verified HTTPS, UDP, and MQTT</h2>
+      
+    <article class="kw-entry" id="kw-netup">
+      <div class="kw-head">
+        <h3><code>NETUP() / IPADDR$()</code></h3>
+        <a class="kw-anchor" href="#kw-netup" aria-label="Link to NETUP() / IPADDR$()">#</a>
+      </div>
+      <p class="kw-syntax"><code>NETUP()  (or NETUP)   |   IPADDR$()</code></p>
+      <p><code>NETUP()</code> returns <code>1</code> when an IPv4 link (Wi-Fi or SLIP) is active and <code>0</code> otherwise; parentheses are optional. <code>IPADDR$()</code> returns the current IPv4 address as <code>"a.b.c.d"</code>, or <code>""</code> when unconfigured.</p>
+      <pre><code>10 IF NETUP THEN PRINT &quot;IP: &quot;; IPADDR$() ELSE PRINT &quot;offline&quot;</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-httpheader">
+      <div class="kw-head">
+        <h3><code>HTTPHEADER</code></h3>
+        <a class="kw-anchor" href="#kw-httpheader" aria-label="Link to HTTPHEADER">#</a>
+      </div>
+      <p class="kw-syntax"><code>HTTPHEADER &quot;Name&quot;, value$
+HTTPHEADER</code></p>
+      <p>Appends an HTTP header (<code>Name: value</code>) sent on every subsequent <code>HTTPGET$</code>, <code>HTTPPOST$</code>, and <code>FETCH</code> request. A bare <code>HTTPHEADER</code> with no arguments clears all accumulated headers. Raises error code <code>8</code> if the header buffer is full.</p>
+      <pre><code>10 HTTPHEADER &quot;Authorization&quot;, &quot;Bearer &quot; + TOKEN$
+20 FETCH #0, &quot;api.example.com&quot;, &quot;/v1/me&quot;
+30 HTTPHEADER</code></pre>
+      <p class="kw-see">See also: <a href="#kw-fetch"><code>FETCH</code></a>, <a href="io-strings.html#kw-crypto"><code>HMAC$</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-httpget">
+      <div class="kw-head">
+        <h3><code>HTTPGET$ / HTTPPOST$ / HTTPSTATUS()</code></h3>
+        <a class="kw-anchor" href="#kw-httpget" aria-label="Link to HTTPGET$ / HTTPPOST$ / HTTPSTATUS()">#</a>
+      </div>
+      <p class="kw-syntax"><code>HTTPGET$(&quot;host&quot;, &quot;path&quot;)
+HTTPPOST$(&quot;host&quot;, &quot;path&quot;, body$ [, ctype$])
+HTTPSTATUS()</code></p>
+      <p>Performs DNS lookup, TCP connect, and certificate-validated TLS 1.3 HTTPS against <code>host</code> using trust roots stored in <code>/data</code>. <code>HTTPGET$</code> and <code>HTTPPOST$</code> (default <code>Content-Type: application/json</code>) return the raw HTTP response (status line, headers, and body) up to the string scratch capacity. <code>HTTPSTATUS()</code> returns the integer status code from the most recent request. Long handshake public-key operations run on a kernel worker thread where available.</p>
+      <pre><code>10 R$ = HTTPPOST$(&quot;httpbin.org&quot;, &quot;/post&quot;, &quot;{\&quot;v\&quot;:1}&quot;)
+20 PRINT &quot;status=&quot;; HTTPSTATUS()
+30 PRINT BETWEEN$(R$, &quot;\r\n\r\n&quot;, &quot;&quot;)</code></pre>
+      <p class="kw-see">See also: <a href="#kw-fetch"><code>FETCH</code></a>, <a href="#kw-httpheader"><code>HTTPHEADER</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-fetch">
+      <div class="kw-head">
+        <h3><code>FETCH</code></h3>
+        <a class="kw-anchor" href="#kw-fetch" aria-label="Link to FETCH">#</a>
+      </div>
+      <p class="kw-syntax"><code>FETCH #n, &quot;host&quot;, &quot;path&quot; [, body$]</code></p>
+      <p>Performs a verified HTTPS GET (or POST when <code>body$</code> is supplied) and writes the response body into big buffer <code>#n</code> (up to <code>TIKU_BASIC_BIGBUF_SIZE</code>), preserving replies larger than a normal string variable. Inspect <code>#n</code> directly with <a href="io-strings.html#kw-json"><code>JSON$(#n, path$)</code></a>, <a href="io-strings.html#kw-parse"><code>LINE$(#n, i)</code></a>, <a href="io-strings.html#kw-parse"><code>BETWEEN$(#n, a$, b$)</code></a>, and <a href="io-strings.html#kw-len"><code>LEN(#n)</code></a>. Active <code>HTTPHEADER</code> entries apply.</p>
+      <pre><code>10 FETCH #0, &quot;api.example.com&quot;, &quot;/v1/weather&quot;
+20 PRINT &quot;HTTP&quot;; HTTPSTATUS(); &quot; bytes=&quot;; LEN(#0)
+30 PRINT &quot;temp=&quot;; JSON$(#0, &quot;current.temp_c&quot;)</code></pre>
+      <p class="kw-see">See also: <a href="io-strings.html#kw-json"><code>JSON$</code></a>, <a href="#kw-httpget"><code>HTTPSTATUS()</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-browse">
+      <div class="kw-head">
+        <h3><code>BROWSE</code></h3>
+        <a class="kw-anchor" href="#kw-browse" aria-label="Link to BROWSE">#</a>
+      </div>
+      <p class="kw-syntax"><code>BROWSE &quot;host[/path]&quot;</code></p>
+      <p>Fetches an HTTPS page (following up to 3 redirects, absolute or same-host relative) and prints its plain-text rendering directly to the console using the same HTML-to-text filter as <a href="io-strings.html#kw-json"><code>STRIP$</code></a>.</p>
+      <pre><code>10 BROWSE &quot;example.com/&quot;</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-udpsend">
+      <div class="kw-head">
+        <h3><code>UDPSEND</code></h3>
+        <a class="kw-anchor" href="#kw-udpsend" aria-label="Link to UDPSEND">#</a>
+      </div>
+      <p class="kw-syntax"><code>UDPSEND &quot;a.b.c.d&quot;, port, expr$</code></p>
+      <p>Queues and transmits a single UDP datagram synchronously to dotted-quad IPv4 address <code>a.b.c.d</code> and destination <code>port</code>.</p>
+      <pre><code>10 UDPSEND &quot;192.168.1.10&quot;, 5000, &quot;adc=&quot; + STR$(ADC(0))</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-mqtt">
+      <div class="kw-head">
+        <h3><code>MQTTPUB / MQTTWAIT$</code></h3>
+        <a class="kw-anchor" href="#kw-mqtt" aria-label="Link to MQTTPUB / MQTTWAIT$">#</a>
+      </div>
+      <p class="kw-syntax"><code>MQTTPUB &quot;broker_ip&quot;, &quot;topic&quot;, expr$
+MQTTWAIT$(&quot;broker_ip&quot;, &quot;topic&quot;, secs)</code></p>
+      <p><code>MQTTPUB</code> connects to MQTT broker <code>broker_ip</code>, publishes payload <code>expr$</code> on <code>topic</code>, and disconnects. <code>MQTTWAIT$</code> subscribes to <code>topic</code> and blocks up to <code>secs</code> seconds for one incoming PUBLISH payload, returning <code>""</code> on timeout. Both pump the network stack internally.</p>
+      <pre><code>10 MQTTPUB &quot;192.168.1.50&quot;, &quot;lab/temp&quot;, STR$(ADC(0))
+20 CMD$ = MQTTWAIT$(&quot;192.168.1.50&quot;, &quot;lab/cmd&quot;, 5)
+30 IF CMD$ = &quot;on&quot; THEN LED 0, 1</code></pre>
+    </article>
+    </section>
+    <section id="ble">
+      <h2>Bluetooth Low Energy (BLE)</h2>
+      
+    <article class="kw-entry" id="kw-bleadv">
+      <div class="kw-head">
+        <h3><code>BLEADV / BLEBEACON / BLEOFF</code></h3>
+        <a class="kw-anchor" href="#kw-bleadv" aria-label="Link to BLEADV / BLEBEACON / BLEOFF">#</a>
+      </div>
+      <p class="kw-syntax"><code>BLEADV [&quot;name&quot;]
+BLEBEACON [&quot;name&quot;] [, interval_ms [, data$ [, dbm]]]
+BLEOFF</code></p>
+      <p><code>BLEADV</code> starts connectable advertising as a BLE serial peripheral (bare <code>BLEADV</code> uses the default device name). <code>BLEBEACON</code> starts a non-connectable beacon; on timer-driven broadcast backends it continues advertising after <code>RUN</code> ends until <code>BLEOFF</code>. <code>BLEOFF</code> stops connectable advertising and beaconing while leaving a background <a href="#kw-bleobs"><code>BLEOBSERVE</code></a> running.</p>
+      <pre><code>10 BLEBEACON &quot;tiku-tag&quot;, 500, &quot;24.5C&quot;, 0
+20 PRINT &quot;Beaconing...&quot;</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-bleobs">
+      <div class="kw-head">
+        <h3><code>BLEOBSERVE / BLESCAN$ / BLESEEN() / BLESEEN$</code></h3>
+        <a class="kw-anchor" href="#kw-bleobs" aria-label="Link to BLEOBSERVE / BLESCAN$ / BLESEEN() / BLESEEN$">#</a>
+      </div>
+      <p class="kw-syntax"><code>BLEOBSERVE [secs]   |   BLEOBSERVE OFF
+BLESCAN$(secs)
+BLESEEN()   |   BLESEEN$(i)</code></p>
+      <p>Passive BLE discovery. <code>BLESCAN$(secs)</code> blocks for <code>secs</code> seconds (clamped <code>1..20</code>) and returns semicolon-delimited <code>"AA:BB:CC:DD:EE:FF,rssi,name;"</code> entries. <code>BLEOBSERVE [secs]</code> runs a background observer (indefinitely when <code>secs</code> is 0 or omitted, stopped by <code>BLEOBSERVE OFF</code>) that fills a deduplicated peer table read without blocking via <code>BLESEEN()</code> (peer count) and <code>BLESEEN$(i)</code> (0-based <code>i</code>-th entry, <code>""</code> past the end).</p>
+      <pre><code>10 BLEOBSERVE 0
+20 DELAY 3000
+30 FOR I = 0 TO BLESEEN() - 1
+40   PRINT BLESEEN$(I)
+50 NEXT I
+60 BLEOBSERVE OFF</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-blelink">
+      <div class="kw-head">
+        <h3><code>BLEUP() / BLEAVAIL() / BLESEND / BLEGET$()</code></h3>
+        <a class="kw-anchor" href="#kw-blelink" aria-label="Link to BLEUP() / BLEAVAIL() / BLESEND / BLEGET$()">#</a>
+      </div>
+      <p class="kw-syntax"><code>BLEUP()   |   BLEAVAIL()
+BLESEND expr$   |   BLEGET$()</code></p>
+      <p>Connected BLE serial link helpers. <code>BLEUP()</code> returns <code>1</code> when a central is connected and subscribed (polling the BLE stack as a side effect). <code>BLEAVAIL()</code> is an allocation-free check returning <code>1</code> when inbound bytes wait to be read. <code>BLEGET$()</code> pops pending bytes from the central (<code>""</code> if none), and <code>BLESEND</code> transmits <code>expr$</code>.</p>
+      <pre><code>10 BLEADV &quot;tiku-uart&quot;
+20 WHILE BLEUP() = 0 : DELAY 50 : WEND
+30 BLESEND &quot;ready\n&quot;
+40 IF BLEAVAIL() THEN PRINT &quot;RX: &quot;; BLEGET$()
+50 DELAY 20 : GOTO 40</code></pre>
+    </article>
+    </section>
+    <div class="pager" aria-label="Chapter navigation">
+      <div><a href="vfs-hardware.html">&larr; 6. VFS, Hardware &amp; Timers</a></div>
+      <div><a href="repl-debug.html">8. REPL, Storage &amp; Debug &rarr;</a></div>
+    </div>

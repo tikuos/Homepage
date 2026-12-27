@@ -21,9 +21,18 @@ import build
 import check
 
 ROOT = build.ROOT
-MENU_PAGES = ['index', 'getting-started', 'support-platforms', 'releases',
-              'architecture', 'api', 'api-process', 'api-timers', 'api-vfs',
-              'api-memory', 'api-cpu', 'tiku-computers', 'publications', 'faq']
+
+
+def menu_page_stems(menu_path):
+    menu = json.loads(build.read(menu_path))
+    stems = []
+    for group in menu:
+        for item in group['items']:
+            for entry in [item, *item.get('children', [])]:
+                href = entry['href']
+                if href.endswith('.html') and not href.startswith(('http://', 'https://')):
+                    stems.append(href[:-5])
+    return stems
 
 
 class Fixture:
@@ -36,7 +45,7 @@ class Fixture:
         releases = self.data('releases.json')['releases']
         self.write_data('release_notes.json',
                         {r['version']: {'text': ['A paragraph.']} for r in releases})
-        for name in MENU_PAGES:
+        for name in menu_page_stems(os.path.join(self.root, 'templates', 'menu.json')):
             self.page(name, '<section><h2>Stub</h2><p>Text.</p></section>')
         self.page('support-platforms', '<section><h2>Boards</h2>\n{{boards_table}}\n</section>')
         self.page('releases', '<section><h2>Releases</h2>\n{{releases}}\n</section>')
@@ -50,6 +59,7 @@ class Fixture:
 
     def page(self, name, body, front='title: T\ndescription: D'):
         path = os.path.join(self.root, 'pages', name + '.html')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'w', encoding='utf-8') as f:
             f.write(f'<!--\n{front}\n-->\n{body}\n')
 
@@ -160,6 +170,15 @@ class CheckTest(unittest.TestCase):
         facts['tagline'] = 'Another line.'
         self.fx.write_data('facts.json', facts)
         self.assertFound(check.check_boards, 'data/facts.json: differs from the pinned revision')
+
+    def test_boards_meta_faults(self):
+        meta = self.fx.data('board_meta.json')
+        meta.pop('nRF54L15 DK')
+        self.fx.write_data('board_meta.json', meta)
+        self.assertFound(check.check_boards, 'missing build metadata for nRF54L15 DK')
+        meta['nRF54L15 DK'] = {'mcu': 'msp430fr5969', 'caps': 'bad'}
+        self.fx.write_data('board_meta.json', meta)
+        self.assertFound(check.check_boards, 'mcu=msp430fr5969 is not a built MCU')
 
     # ---- version ----
 
@@ -291,12 +310,15 @@ class CheckTest(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         base = f'http://127.0.0.1:{server.server_port}'
+        local_only = lambda u: check.fetch_status(u) if u.startswith('http://127.0.0.1:') else 200
         self.body(f'<p><a href="{base}/ok">ok</a></p>')
-        self.assertClean(check.check_outside)
+        self.assertEqual(self.fx.findings(check.check_outside, status=local_only), [])
         self.body(f'<p><a href="{base}/missing">gone</a></p>')
-        self.assertFound(check.check_outside, '/missing answers 404')
+        found = self.fx.findings(check.check_outside, status=local_only)
+        self.assertTrue(any('/missing answers 404' in f for f in found), found)
         self.body('<p><a href="http://127.0.0.1:9/refused">gone</a></p>')
-        self.assertFound(check.check_outside, '/refused answers')
+        found = self.fx.findings(check.check_outside, status=local_only)
+        self.assertTrue(any('/refused answers' in f for f in found), found)
 
     # ---- prose ----
 
@@ -340,11 +362,17 @@ class CheckTest(unittest.TestCase):
 
     def test_one_host_template(self):
         tpl = os.path.join(self.fx.root, 'templates', 'page.html')
-        text = build.read(tpl).replace(
-            '</head>', '  <link href="https://fonts.googleapis.com/css2?family=X" '
-            'rel="stylesheet">\n</head>')
+        text = build.read(tpl)
+        # Canonical link to tiku-os.org itself is allowed; another host is refused.
+        self.assertClean(check.check_one_host)
         with open(tpl, 'w', encoding='utf-8') as f:
-            f.write(text)
+            f.write(text.replace(
+                '</head>', '  <link rel="canonical" href="https://other.example/x.html">\n</head>'))
+        self.assertFound(check.check_one_host, 'other.example')
+        with open(tpl, 'w', encoding='utf-8') as f:
+            f.write(text.replace(
+                '</head>', '  <link href="https://fonts.googleapis.com/css2?family=X" '
+                'rel="stylesheet">\n</head>'))
         self.assertFound(check.check_one_host, 'fonts.googleapis.com')
 
     # ---- markup ----
@@ -416,6 +444,15 @@ class CheckTest(unittest.TestCase):
             if name.endswith('.html'):
                 self.assertEqual(build.read(os.path.join(a, name)),
                                  build.read(os.path.join(b, name)))
+
+    def test_build_sitemap(self):
+        self.fx.page('404', '<section><h2>404</h2></section>')
+        out = os.path.join(self.fx.root, '_site')
+        build.build(out, self.fx.root)
+        sm = build.read(os.path.join(out, 'sitemap.xml'))
+        self.assertIn('<loc>https://tiku-os.org/</loc>', sm)
+        self.assertIn('<loc>https://tiku-os.org/guide/</loc>', sm)
+        self.assertNotIn('404.html', sm)
 
     def test_menu_marks_the_page(self):
         self.fx.page('api-vfs', '<section><h2>V</h2></section>',

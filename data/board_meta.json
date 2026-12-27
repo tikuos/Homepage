@@ -1,0 +1,78 @@
+{
+  "FR5994 LaunchPad": {
+    "mcu": "msp430fr5994",
+    "caps": "FRAM · shell · /data · NVM DB (no BASIC or threads)"
+  },
+  "Apollo510 EVB": {
+    "mcu": "apollo510",
+    "caps": "MRAM · BASIC · worker threads · USB · eMMC/PSRAM"
+  },
+  "Apollo4 Lite EVB": {
+    "mcu": "apollo4l",
+    "caps": "MRAM · BASIC · worker threads"
+  },
+  "Apollo4 Plus EVB": {
+    "mcu": "apollo4p",
+    "caps": "MRAM · BASIC · worker threads"
+  },
+  "Apollo510 Blue EVB": {
+    "mcu": "apollo510b",
+    "caps": "MRAM · BLE (EM9305) · BASIC · worker threads"
+  },
+  "nRF54L15 DK": {
+    "mcu": "nrf54l15",
+    "caps": "RRAM · BLE · 802.15.4 · BASIC · worker threads"
+  },
+  "nRF54LM20-DK": {
+    "mcu": "nrf54lm20a",
+    "alt_mcu": "nrf54lm20b",
+    "caps": "RRAM · BLE · 802.15.4 · USB CDC · BASIC · worker threads"
+  },
+  "nRF54LV10-DK": {
+    "mcu": "nrf54lv10a",
+    "caps": "RRAM · 1.2–1.7 V · BLE · 802.15.4 · BASIC · worker threads"
+  },
+  "Pico 2 / Pico 2 W": {
+    "mcu": "rp2350",
+    "caps": "Wi-Fi (Pico 2 W) · USB CDC · BASIC · worker threads (add BOARD=pico2 for non-Wi-Fi)"
+  },
+  "EK-RA8P1": {
+    "mcu": "ra8p1",
+    "caps": "MRAM · USB HS · BASIC · worker threads · TikuSurface"
+  },
+  "Nucleo-144 N657X0-Q": {
+    "mcu": "stm32n6",
+    "caps": "64 MB NOR · shell · BASIC (no worker threads)"
+  },
+  "ESP32-C61-DevKitC": {
+    "mcu": "esp32c61",
+    "caps": "Wi-Fi 6 · BLE 5 · BASIC · worker threads"
+  },
+  "ESP32-C5-DevKitC-1": {
+    "mcu": "esp32c5",
+    "caps": "Dual-band Wi-Fi 6 · BLE 5 · 802.15.4 · BASIC · worker threads"
+  },
+  "Olimex ESP32-P4-PC": {
+    "mcu": "esp32p4",
+    "caps": "Dual-core workers · 32 MB PSRAM · BASIC"
+  },
+  "DFRobot FireBeetle 2 ESP32-P4": {
+    "mcu": "esp32p4",
+    "board": "firebeetle2_esp32p4",
+    "caps": "Dual-core workers · attached ESP32-C6 over SDIO · BASIC"
+  },
+  "ESP32-P4X-Function-EV-Board": {
+    "mcu": "esp32p4",
+    "board": "esp32_p4x_function_ev_board",
+    "caps": "Dual-core workers · touch panel · TikuSurface"
+  },
+  "ESP32-S31-Korvo-1": {
+    "mcu": "esp32s31",
+    "caps": "Dual-core workers · Wi-Fi · BLE · touch panel · TikuSurface"
+  },
+  "ESP32-S31-Function-CoreBoard-1": {
+    "mcu": "esp32s31",
+    "board": "esp32s31_function_coreboard1",
+    "caps": "Dual-core workers · Wi-Fi · BLE · BASIC"
+  }
+}

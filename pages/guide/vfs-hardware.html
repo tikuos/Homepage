@@ -1,0 +1,162 @@
+<!--
+title: BASIC: VFS &amp; Hardware
+description: TikuOS BASIC Guide
+menu: guide-vfs
+accent: slate
+-->
+<p class="crumb"><a href="index.html">BASIC Guide</a> / 6. VFS, Durable Files, Hardware &amp; Timers</p>
+<section>
+  <h2>6. VFS, Durable Files, Hardware &amp; Timers</h2>
+  <p class="lead">Reading and writing VFS nodes and /data files, direct GPIO/LED/ADC/I2C access, EVERY and ON CHANGE reactive hooks, RTC timekeeping, and low-power sleep.</p>
+</section>
+
+<p class="page-toc"><strong>On this page</strong><a href="#vfs-files">VFS &amp; /data Files</a><a href="#hw-io">LED, GPIO, ADC, I2C &amp; Memory</a><a href="#timers-clock">Events, Timers, Clock &amp; Power</a></p>
+    <section id="vfs-files">
+      <h2>VFS and Durable /data Files</h2>
+      
+    <article class="kw-entry" id="kw-vfsread">
+      <div class="kw-head">
+        <h3><code>VFSREAD / VFSREAD$</code></h3>
+        <a class="kw-anchor" href="#kw-vfsread" aria-label="Link to VFSREAD / VFSREAD$">#</a>
+      </div>
+      <p class="kw-syntax"><code>VFSREAD(&quot;path&quot;)   |   VFSREAD$(&quot;path&quot;)</code></p>
+      <p>Reads any node in the TikuOS Virtual File System (<code>/dev</code>, <code>/sys</code>, <code>/proc</code>, <code>/data</code>, or peer trees under <code>/mnt</code>). <code>VFSREAD</code> parses the text read as a signed integer; <code>VFSREAD$</code> returns the text with trailing whitespace and newlines stripped.</p>
+      <pre><code>10 PRINT VFSREAD$(&quot;/sys/device/name&quot;); &quot; @ &quot;; VFSREAD(&quot;/sys/cpu/freq&quot;); &quot; Hz&quot;</code></pre>
+      <p class="kw-see">See also: <a href="#kw-vfswrite"><code>VFSWRITE / VFSWRITE$</code></a>, <a href="#kw-file"><code>FREAD$</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-vfswrite">
+      <div class="kw-head">
+        <h3><code>VFSWRITE / VFSWRITE$</code></h3>
+        <a class="kw-anchor" href="#kw-vfswrite" aria-label="Link to VFSWRITE / VFSWRITE$">#</a>
+      </div>
+      <p class="kw-syntax"><code>VFSWRITE &quot;path&quot;, expr   |   VFSWRITE$ &quot;path&quot;, expr$</code></p>
+      <p>Writes to a VFS node subject to the session's write capabilities. <code>VFSWRITE</code> formats integer <code>expr</code> as decimal text (for nodes like <code>/dev/led0</code>); <code>VFSWRITE$</code> writes raw text (for nodes like <code>/sys/device/name</code> or files under <code>/data</code>).</p>
+      <pre><code>10 VFSWRITE &quot;/dev/led0&quot;, 1
+20 VFSWRITE$ &quot;/sys/device/name&quot;, &quot;lab-node-1&quot;</code></pre>
+      <p class="kw-see">See also: <a href="#kw-vfsread"><code>VFSREAD / VFSREAD$</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-file">
+      <div class="kw-head">
+        <h3><code>FREAD$ / FWRITE / APPEND</code></h3>
+        <a class="kw-anchor" href="#kw-file" aria-label="Link to FREAD$ / FWRITE / APPEND">#</a>
+      </div>
+      <p class="kw-syntax"><code>FREAD$(&quot;path&quot;)
+FWRITE &quot;path&quot;, expr$
+APPEND &quot;path&quot;, expr$</code></p>
+      <p>Whole-file helpers over <code>/data</code> (and any VFS node). <code>FREAD$</code> returns file contents verbatim including newlines (truncated to the string buffer; returns <code>""</code> if missing). <code>FWRITE</code> replaces a file atomically with <code>expr$</code> (no trailing newline). <code>APPEND</code> creates the file if missing and appends <code>expr$</code> followed by <code>\n</code>, raising error code <code>7</code> without modifying the file if it would exceed <code>TIKU_BASIC_FILE_BUF</code>.</p>
+      <pre><code>10 FWRITE &quot;/data/log.txt&quot;, &quot;boot=&quot; + STR$(SECS()) + &quot;\n&quot;
+20 APPEND &quot;/data/log.txt&quot;, &quot;adc=&quot; + STR$(ADC(0))
+30 PRINT FREAD$(&quot;/data/log.txt&quot;)</code></pre>
+    </article>
+    </section>
+    <section id="hw-io">
+      <h2>Direct Hardware and Memory</h2>
+      
+    <article class="kw-entry" id="kw-led">
+      <div class="kw-head">
+        <h3><code>LED</code></h3>
+        <a class="kw-anchor" href="#kw-led" aria-label="Link to LED">#</a>
+      </div>
+      <p class="kw-syntax"><code>LED idx, val</code></p>
+      <p>Controls 0-based board LED <code>idx</code> (range checked against <code>tiku_led_count()</code>). Value <code>0</code> turns the LED off, <code>1</code> turns it on, and any other integer (such as <code>2</code>) toggles it.</p>
+      <pre><code>10 LED 0, 1 : DELAY 200 : LED 0, 2</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-gpio">
+      <div class="kw-head">
+        <h3><code>PIN / DIGREAD / DIGWRITE</code></h3>
+        <a class="kw-anchor" href="#kw-gpio" aria-label="Link to PIN / DIGREAD / DIGWRITE">#</a>
+      </div>
+      <p class="kw-syntax"><code>PIN port, pin, mode
+DIGREAD(port, pin)
+DIGWRITE port, pin, val</code></p>
+      <p>Direct GPIO control. <code>PIN</code> configures <code>(port, pin)</code> as input when <code>mode = 0</code> and output otherwise. <code>DIGREAD</code> returns <code>0</code> or <code>1</code>. <code>DIGWRITE</code> writes <code>0</code> (low), <code>1</code> (high), or toggles for any other value.</p>
+      <pre><code>10 PIN 0, 12, 1
+20 DIGWRITE 0, 12, 1
+30 PRINT DIGREAD(0, 12)</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-adc-i2c">
+      <div class="kw-head">
+        <h3><code>ADC / I2CREAD / I2CWRITE</code></h3>
+        <a class="kw-anchor" href="#kw-adc-i2c" aria-label="Link to ADC / I2CREAD / I2CWRITE">#</a>
+      </div>
+      <p class="kw-syntax"><code>ADC(channel)
+I2CREAD(addr, reg)
+I2CWRITE addr, reg, val</code></p>
+      <p><code>ADC(ch)</code> samples analog channel <code>0..31</code> and returns the raw integer conversion count. <code>I2CREAD(addr, reg)</code> reads one byte from register <code>reg</code> on 7-bit I2C device <code>addr</code>. <code>I2CWRITE addr, reg, val</code> sends the two bytes <code>[reg, val]</code> to 7-bit device <code>addr</code>.</p>
+      <pre><code>10 RAW = ADC(0)
+20 WHO = I2CREAD(0x76, 0xD0)
+30 PRINT &quot;adc=&quot;; RAW; &quot; id=0x&quot;; HEX$(WHO)</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-peek-poke">
+      <div class="kw-head">
+        <h3><code>PEEK / POKE</code></h3>
+        <a class="kw-anchor" href="#kw-peek-poke" aria-label="Link to PEEK / POKE">#</a>
+      </div>
+      <p class="kw-syntax"><code>PEEK(addr)   |   POKE addr, val</code></p>
+      <p>Reads or writes a single byte at memory address <code>addr</code> through a <code>volatile uint8_t *</code> pointer. Addresses are not validated, so peripheral SFRs are reachable. <code>POKE</code> raises a runtime error inside headless MCP jobs.</p>
+      <pre><code>10 B = PEEK(0x40000000)
+20 PRINT HEX$(B)</code></pre>
+    </article>
+    </section>
+    <section id="timers-clock">
+      <h2>Reactive Events, Timers, Clock, and System</h2>
+      
+    <article class="kw-entry" id="kw-every">
+      <div class="kw-head">
+        <h3><code>EVERY / ON TIMER</code></h3>
+        <a class="kw-anchor" href="#kw-every" aria-label="Link to EVERY / ON TIMER">#</a>
+      </div>
+      <p class="kw-syntax"><code>EVERY ms : stmt
+ON TIMER ms GOSUB target   |   ON TIMER ms GOTO target</code></p>
+      <p>Registers a periodic callback that runs every <code>ms</code> milliseconds between program lines (wrap-aware on the kernel tick counter). Both forms share the same timer table, which is cleared whenever a new <code>RUN</code> begins.</p>
+      <pre><code>10 EVERY 1000 : PRINT &quot;tick &quot;; SECS()
+20 DELAY 3500</code></pre>
+      <p class="kw-see">See also: <a href="#kw-onchange"><code>ON CHANGE</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-onchange">
+      <div class="kw-head">
+        <h3><code>ON CHANGE</code></h3>
+        <a class="kw-anchor" href="#kw-onchange" aria-label="Link to ON CHANGE">#</a>
+      </div>
+      <p class="kw-syntax"><code>ON CHANGE &quot;/path&quot; GOTO target   |   ON CHANGE &quot;/path&quot; GOSUB target</code></p>
+      <p>Registers a reactive watch on a VFS path. Writable nodes arm a kernel VFS watch (<code>tiku_vfs_watch()</code>) in shell mode; read-only nodes are polled between lines by the <code>RUN</code> loop. The current value is sampled at registration so a watch never fires on its baseline.</p>
+      <pre><code>10 ON CHANGE &quot;/dev/led0&quot; GOSUB 100
+20 DELAY 100 : GOTO 20
+100 PRINT &quot;led0 now&quot;; VFSREAD(&quot;/dev/led0&quot;) : RETURN</code></pre>
+      <p class="kw-see">See also: <a href="#kw-every"><code>EVERY / ON TIMER</code></a></p>
+    </article>
+    <article class="kw-entry" id="kw-delay-sleep">
+      <div class="kw-head">
+        <h3><code>DELAY / SLEEP</code></h3>
+        <a class="kw-anchor" href="#kw-delay-sleep" aria-label="Link to DELAY / SLEEP">#</a>
+      </div>
+      <p class="kw-syntax"><code>DELAY ms   |   SLEEP secs</code></p>
+      <p><code>DELAY ms</code> pauses for <code>ms</code> milliseconds while keeping the console and hang watchdog serviced. <code>SLEEP secs</code> waits <code>secs</code> seconds in low-power sleep (waking on the kernel tick). Press <code>Ctrl-C</code> to abort either wait.</p>
+      <pre><code>10 PRINT &quot;Sleeping 5s...&quot; : SLEEP 5 : PRINT &quot;Awake&quot;</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-clock">
+      <div class="kw-head">
+        <h3><code>MILLIS() / SECS() / NOW() / DATE$() / TIME$() / SETTIME</code></h3>
+        <a class="kw-anchor" href="#kw-clock" aria-label="Link to MILLIS() / SECS() / NOW() / DATE$() / TIME$() / SETTIME">#</a>
+      </div>
+      <p class="kw-syntax"><code>MILLIS() | SECS() | NOW()
+DATE$() | TIME$()
+SETTIME epoch</code></p>
+      <p><code>MILLIS()</code> and <code>SECS()</code> return monotonic time since boot. <code>NOW()</code> returns Unix epoch seconds from the durable RTC (<code>0</code> until set via <code>SETTIME</code> or NTP). <code>DATE$()</code> and <code>TIME$()</code> format the RTC in UTC as <code>"YYYY-MM-DD"</code> and <code>"HH:MM:SS"</code>. <code>SETTIME epoch</code> writes a durable Unix timestamp that persists across reboots.</p>
+      <pre><code>10 SETTIME 1765500000
+20 PRINT DATE$(); &quot; &quot;; TIME$(); &quot; (up &quot;; SECS(); &quot;s)&quot;</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-reboot">
+      <div class="kw-head">
+        <h3><code>REBOOT</code></h3>
+        <a class="kw-anchor" href="#kw-reboot" aria-label="Link to REBOOT">#</a>
+      </div>
+      <p class="kw-syntax"><code>REBOOT</code></p>
+      <p>Triggers a microcontroller reset. Raises a runtime error inside headless MCP jobs.</p>
+      <pre><code>10 PRINT &quot;Rebooting...&quot; : DELAY 100 : REBOOT</code></pre>
+    </article>
+    </section>
+    <div class="pager" aria-label="Chapter navigation">
+      <div><a href="math.html">&larr; 5. Math &amp; Fixed-Point</a></div>
+      <div><a href="networking.html">7. Networking, HTTPS &amp; BLE &rarr;</a></div>
+    </div>

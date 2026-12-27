@@ -1,65 +1,105 @@
 <!--
 title: Getting Started
-description: Clone TikuOS, build it for a board, program the board and reach its shell, with a coding agent or by hand.
+description: Install a toolchain, download TikuOS, build and flash your board, and run your first shell, BASIC, and C programs.
 menu: getting-started
 accent: blue
 -->
 <section>
   <h2>Getting Started</h2>
-  <p>This page takes a clone of TikuOS to a board that answers at its shell. The first path has a coding agent do the build; the second is the same work by hand on two boards, the nRF54L15 DK and the MSP430 FR5994 LaunchPad. <a href="support-platforms.html">Boards</a> lists the others.</p>
+  <p>This guide walks you from downloading TikuOS to opening an interactive shell on a real board. You can drive the build with a coding agent, or run the commands yourself on Nordic nRF54L15, Raspberry Pi Pico 2 W, ESP32-C5, or MSP430 FR5994 hardware. Looking for another board? Check the full list of <a href="support-platforms.html">{{boards_count}} supported boards</a>.</p>
 </section>
 
 <section>
-  <h2><span class="step-number">1</span> Clone the tree</h2>
+  <h2><span class="step-number">1</span> Install the toolchain for your chip</h2>
+  <p>TikuOS builds with standard GNU Make, Python 3, and the cross-compiler for your target architecture. Install the compiler and flash tool that match your board:</p>
+  <div class="table-scroll">
+    <table class="api-table">
+      <thead>
+        <tr><th>Chip family</th><th>Compiler</th><th>Flash tool</th><th>Serial console</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Nordic, Ambiq, RP2350, RA8P1, STM32N6</td><td><code>arm-none-eabi-gcc</code></td><td><code>nrfutil</code> or <code>JLinkExe</code> (<code>picotool</code> for Pico 2)</td><td><code>picocom</code> or <code>screen</code></td></tr>
+        <tr><td>ESP32-C5, C61, P4, S31</td><td><code>riscv32-esp-elf-gcc</code></td><td><code>esptool</code> (5.6+)</td><td><code>picocom</code> or <code>screen</code></td></tr>
+        <tr><td>TI MSP430 FR5994</td><td><code>msp430-elf-gcc</code></td><td><code>mspdebug</code></td><td><code>picocom</code> or <code>screen</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>On Debian or Ubuntu, the ARM Cortex-M and serial console tools install with:</p>
+<pre><code>sudo apt install build-essential python3 gcc-arm-none-eabi picocom</code></pre>
+  <p>On macOS with Homebrew:</p>
+<pre><code>brew install --cask gcc-arm-embedded
+brew install picocom</code></pre>
+  <p>For Espressif RISC-V boards, install the Espressif <code>riscv32-esp-elf-gcc</code> toolchain and <code>esptool</code> (via Python <code>pip install esptool</code>). For MSP430, install TI's <code>msp430-elf-gcc</code> package and <code>mspdebug</code>. Even before a board arrives on your desk, you can compile any supported target on your host machine to verify your toolchain and inspect binary sizes.</p>
+</section>
+
+<section>
+  <h2><span class="step-number">2</span> Download TikuOS</h2>
+  <p>Clone TikuOS with its submodules so hardware drivers come along automatically:</p>
 <pre><code>git clone --recurse-submodules https://github.com/tikuos/tikuOS.git
 cd tikuOS</code></pre>
-  <p>The clone brings the drivers as a submodule. The kits (networking, TLS, MQTT, sensors, maths) and the tinymcp library are repositories of their own, cloned into the tree when a build needs them:</p>
+  <p>If your project uses networking, TLS, MQTT, cryptography, sensors, or the Model Context Protocol server, clone the optional companion repositories inside the TikuOS checkout:</p>
 <pre><code>git clone https://github.com/tikuos/tikukits.git
 git clone https://github.com/weiserlab/tinymcp tinymcp</code></pre>
-  <p>A build with <code>TIKU_MCP_ENABLE=1</code> stops and names the second command when <code>tinymcp/</code> is missing.</p>
+  <p>If you enable <code>TIKU_MCP_ENABLE=1</code> without <code>tinymcp/</code> present, the build stops and prints the clone command for you.</p>
 </section>
 
 <section>
-  <h2><span class="step-number">2</span> With a coding agent</h2>
-  <p>Start a coding agent (Claude Code, Codex or similar) at the root of the tree and ask for what you want:</p>
+  <h2><span class="step-number">3</span> Build with a coding agent (optional)</h2>
+  <p>TikuOS ships with structured subsystem guides (<code>AGENTS.md</code>) so coding agents such as Claude Code or Codex know the build flags, architecture rules, and verification commands. Start your agent at the repository root and describe what you want:</p>
 <pre><code>claude      # or: codex
 &gt; Write a process that blinks LED 0 every second on the nRF54L15 and flash it
 &gt; Add a shell command that prints the battery voltage and test it on the FR5994</code></pre>
-  <p>The agent reads <code>AGENTS.md</code>, builds, flashes and tests, and shows you the commit before making it.</p>
+  <p>The agent reads <code>AGENTS.md</code>, compiles and flashes the target, runs the checks, and shows you the proposed commit before making it.</p>
 </section>
 
 <section>
-  <h2><span class="step-number">3</span> By hand</h2>
-  <p>A build names the chip with <code>MCU=</code> and the parts of the system it wants with flags. <code>TIKU_SHELL_ENABLE=1</code> adds the shell and <code>TIKU_SHELL_BASIC_ENABLE=1</code> the BASIC interpreter. The image is <code>main.elf</code> at the root of the tree.</p>
+  <h2><span class="step-number">4</span> Build and flash by hand</h2>
+  <p>Choose your chip with <code>MCU=</code> and turn on optional subsystems with Make flags. <code>TIKU_SHELL_ENABLE=1</code> includes the interactive shell and <code>TIKU_SHELL_BASIC_ENABLE=1</code> adds the on-device BASIC interpreter. The compiled image is written to <code>main.elf</code> in the repository root.</p>
 
-  <h3>nRF54L15 DK</h3>
-  <p>The build uses <code>arm-none-eabi-gcc</code> from the path.</p>
+  <h3>Nordic nRF54L15 DK (Cortex-M33 · microwatt · BLE &amp; 802.15.4)</h3>
 <pre><code>make MCU=nrf54l15 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1          # build
-make flash MCU=nrf54l15 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1    # build and program
-make monitor MCU=nrf54l15                                                # open the console</code></pre>
-  <p><code>make flash</code> programs the board through the DK's on-board J-Link, with <code>nrfutil</code> when it is on the path and with <code>JLinkExe</code> otherwise. With <code>nrfutil</code> the whole chip is erased first, <code>/data</code> included. <code>NRF_FLASH=jlink</code> selects <code>JLinkExe</code>.</p>
+make flash MCU=nrf54l15 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1    # build and flash
+make monitor MCU=nrf54l15                                                # open serial console</code></pre>
+  <p><code>make flash</code> programs the board through its on-board J-Link, using <code>nrfutil</code> when installed and falling back to <code>JLinkExe</code>. Because <code>nrfutil</code> performs a full chip erase (including <code>/data</code>), pass <code>NRF_FLASH=jlink</code> if you prefer flashing through <code>JLinkExe</code>.</p>
 
-  <h3>MSP430 FR5994 LaunchPad</h3>
-  <p>The build uses <code>msp430-elf-gcc</code> from the path and programs the board with <code>mspdebug</code>. The MSP430 has no BASIC.</p>
+  <h3>Raspberry Pi Pico 2 W (Cortex-M33 · Wi-Fi · USB)</h3>
+<pre><code>make MCU=rp2350 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1            # build
+make flash MCU=rp2350 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1      # flash via picotool or UF2 drive
+make monitor MCU=rp2350                                                  # open serial console</code></pre>
+  <p>Hold the BOOTSEL button while connecting the Pico 2 W if it is not already running TikuOS. <code>make flash</code> loads the UF2 image using <code>picotool</code> when available, or copies it to the mounted RP2350 USB drive. For the non-Wi-Fi Pico 2, add <code>BOARD=pico2</code>.</p>
+
+  <h3>ESP32-C5-DevKitC-1 (RISC-V · dual-band Wi-Fi 6 · BLE · 802.15.4)</h3>
+<pre><code>make MCU=esp32c5 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1           # build
+make flash MCU=esp32c5 TIKU_SHELL_ENABLE=1 TIKU_SHELL_BASIC_ENABLE=1     # flash via esptool
+make monitor MCU=esp32c5                                                 # open serial console</code></pre>
+  <p>The ESP32-C5 console runs over the board's native USB Serial/JTAG connector, so a single USB cable powers, flashes, and talks to the board.</p>
+
+  <h3>TI MSP430 FR5994 LaunchPad (16-bit · 256 KB FRAM)</h3>
 <pre><code>make MCU=msp430fr5994 TIKU_SHELL_ENABLE=1          # build
-make flash MCU=msp430fr5994 TIKU_SHELL_ENABLE=1    # build and program
-make monitor MCU=msp430fr5994                      # open the console</code></pre>
+make flash MCU=msp430fr5994 TIKU_SHELL_ENABLE=1    # build and flash with mspdebug
+make monitor MCU=msp430fr5994                      # open serial console at 9600 baud</code></pre>
+  <p>The MSP430 FR5994 runs the full cooperative kernel, persistent FRAM storage, and programmable shell in 8 KB of SRAM. On-device BASIC requires a 32-bit board.</p>
 
-  <p><code>make monitor</code> finds the board's serial port and opens it with <code>picocom</code> or <code>screen</code>, at 9600 baud on the MSP430 and at 115200 baud on every other board. <code>PORT=</code> names the port when more than one board is attached.</p>
+  <p><code>make monitor</code> locates your board's serial port and opens it with <code>picocom</code> or <code>screen</code> (9600 baud on MSP430, 115200 baud on all 32-bit boards). Pass <code>PORT=/dev/ttyACM0</code> (or <code>/dev/cu.usbmodem...</code> on macOS) if more than one serial device is connected.</p>
 
   <div class="callout">
-    <strong>One image file.</strong> <code>main.elf</code> is the same file for every chip. Give <code>make flash</code> the <code>MCU=</code> and the flags of the build you mean to program.
+    <strong>Switching boards &amp; troubleshooting:</strong>
+    <ul>
+      <li><strong>Shared output image:</strong> All targets write to <code>main.elf</code> at the repository root. Pass the same <code>MCU=</code> and feature flags to <code>make flash</code> that you passed to <code>make</code>, or run <code>rm -rf build/&lt;mcu&gt; main.elf</code> before switching targets.</li>
+      <li><strong>Multiple J-Link probes:</strong> Pass <code>JLINK_SN=&lt;serial&gt;</code> when more than one J-Link board is plugged in so <code>JLinkExe</code> selects the right board without blocking.</li>
+      <li><strong>Linux serial permissions:</strong> If opening the console reports permission denied, add your user to the <code>dialout</code> group (<code>sudo usermod -aG dialout $USER</code>) and log in again.</li>
+    </ul>
   </div>
 </section>
 
 <section>
-  <h2><span class="step-number">4</span> At the prompt</h2>
-  <p>The board prints a banner with the version, the chip and its memory, then the prompt. <code>help</code> lists the commands. Every part of the operating system and the hardware is a file, read and changed with shell commands:</p>
+  <h2><span class="step-number">5</span> Your first commands at the prompt</h2>
+  <p>Once the console connects, your board prints a boot banner with the TikuOS version, chip name, and available memory, followed by the <code>tikuOS:/&gt;</code> prompt. Type <code>help</code> to list every built-in command, or inspect and control hardware through files:</p>
 <pre><code>tikuOS:/&gt; ls /sys
 tikuOS:/&gt; read /sys/cpu/freq
 tikuOS:/&gt; write /dev/led0 1
 tikuOS:/&gt; every 1 toggle /dev/led0</code></pre>
-  <p>On a board built with BASIC, <code>basic</code> opens the interpreter. Programs save to <code>/data</code> and survive a power cut:</p>
+  <p>On any 32-bit board built with BASIC, enter <code>basic</code> to launch the interactive interpreter. Programs saved with <code>SAVE</code> are stored in <code>/data</code> and survive power cycles:</p>
 <pre><code>tikuOS:/&gt; basic
 ok&gt; 10 FOR I = 1 TO 3
 ok&gt; 20 PRINT "hello "; I
@@ -68,8 +108,8 @@ ok&gt; RUN</code></pre>
 </section>
 
 <section>
-  <h2><span class="step-number">5</span> A program in C</h2>
-  <p>The TikuOS API is one header, <code>tiku.h</code>. A process that blinks LED 0 once a second:</p>
+  <h2><span class="step-number">6</span> Write your first C application</h2>
+  <p>Application code includes a single header, <code>tiku.h</code>. Below is a complete cooperative process that toggles LED 0 once every second:</p>
 <pre><code>#include "tiku.h"
 
 TIKU_PROCESS(blink_process, "Blink");
@@ -89,21 +129,23 @@ TIKU_PROCESS_THREAD(blink_process, ev, data)
     TIKU_PROCESS_END();
 }
 TIKU_AUTOSTART_PROCESSES(&amp;blink_process);</code></pre>
-  <p>Save it as <code>blink.c</code> at the root of the tree and name it in <code>APPL_SRCS</code>. The build links it with the system, and the process starts at boot:</p>
+  <p>Save this file as <code>blink.c</code> in the TikuOS root directory and pass it in <code>APPL_SRCS</code>. The build links your process into the firmware and starts it automatically on boot:</p>
 <pre><code>make MCU=nrf54l15 APPL_SRCS=blink.c          # build main.elf
-make flash MCU=nrf54l15 APPL_SRCS=blink.c    # build and program the board</code></pre>
-  <p>The same blink in BASIC, typed at the board or kept as a <code>.bas</code> file in <code>/data</code> and run with <code>basic run /data/blink.bas</code>:</p>
+make flash MCU=nrf54l15 APPL_SRCS=blink.c    # build and flash the board</code></pre>
+  <p>You can express the exact same blinker in three lines of Tiku BASIC, typed live at the board or saved to <code>/data/blink.bas</code> and started with <code>basic run /data/blink.bas</code>:</p>
 <pre><code>10 LED 0, 2
 20 DELAY 1000
 30 GOTO 10</code></pre>
 </section>
 
 <section>
-  <h2>Where next</h2>
+  <h2>Where to go next</h2>
   <ul>
-    <li><a href="support-platforms.html">Boards</a> for the other boards and what each needs.</li>
-    <li><a href="releases.html">Releases</a> for what changed and what to know before updating.</li>
-    <li><a href="api.html">API Reference</a> for processes, timers, the file namespace and memory.</li>
-    <li>The tree's <a href="https://github.com/tikuos/tikuOS/blob/main/AGENTS.md"><code>AGENTS.md</code></a> for the build flags, the tests and how a change lands.</li>
+    <li><a href="shell.html">Shell &amp; Filesystem</a> to learn the 115-command shell, scheduled jobs, reactive rules, and persistent boot scripts.</li>
+    <li><a href="guide/index.html">BASIC Guide</a> for the full language manual, hardware commands, networking, and keyword index.</li>
+    <li><a href="agents.html">AI Agents &amp; MCP</a> to connect Claude Code, Codex, or another MCP client directly to your board.</li>
+    <li><a href="support-platforms.html">Boards</a> for every build target, memory budget, and port README.</li>
+    <li><a href="api.html">API Reference</a> for C kernel interfaces covering processes, timers, VFS, memory, threads, storage, and POSIX.</li>
+    <li>The repository's <a href="https://github.com/tikuos/tikuOS/blob/main/AGENTS.md"><code>AGENTS.md</code></a> for contributor workflow, lint rules, and subsystem internals.</li>
   </ul>
 </section>

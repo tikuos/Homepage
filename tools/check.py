@@ -51,7 +51,7 @@ class Page(HTMLParser):
         self.stack = []
         self.problems = []
         self.ids = []
-        self.links = []          # (attribute, value, tag)
+        self.links = []          # (attribute, value, tag, rel)
         self.titles = 0
         self.h1 = 0
         self.description = None
@@ -80,7 +80,7 @@ class Page(HTMLParser):
             self.ids.append(a['id'])
         for key in ('href', 'src'):
             if key in a and a[key] is not None:
-                self.links.append((key, a[key], tag))
+                self.links.append((key, a[key], tag, a.get('rel', '')))
         if tag == 'a':
             self.href = a.get('href')
         elif tag == 'tr':
@@ -265,9 +265,14 @@ def is_outside(url):
 
 def check_one_host(site):
     out = []
+    origin = build.SITE_ORIGIN + '/'
     for name, page in site.pages.items():
-        for key, value, tag in page.links:
-            if tag != 'a' and is_outside(value):
+        for key, value, tag, rel in page.links:
+            if tag == 'a':
+                continue
+            if tag == 'link' and rel.lower() == 'canonical' and value.startswith(origin):
+                continue
+            if is_outside(value):
                 out.append((name, f'<{tag} {key}> loads {value} from another host'))
         if re.search(r'url\(\s*["\']?(?:https?:)?//', page.raw):
             out.append((name, 'a style in the page loads from another host'))
@@ -287,7 +292,7 @@ def check_links(site):
     out = []
     for name, page in site.pages.items():
         base = os.path.dirname(name)
-        for key, value, tag in page.links:
+        for key, value, tag, _ in page.links:
             if is_outside(value) or re.match(r'(mailto|tel):', value):
                 continue
             target, _, frag = value.partition('#')
@@ -397,6 +402,22 @@ def check_boards(site):
         have = build.load_json(site.root, fname)
         if have != want:
             out.append((f'data/{fname}', 'differs from the pinned revision: run tools/sync_facts.py'))
+    meta_path = os.path.join(site.root, 'data', 'board_meta.json')
+    if os.path.exists(meta_path):
+        meta = build.load_json(site.root, 'board_meta.json')
+        mcus = mcu_values(t)
+        for group in build.load_json(site.root, 'boards.json')['groups']:
+            for family in group['families']:
+                for board in family['boards']:
+                    entry = meta.get(board['name'])
+                    if not entry:
+                        out.append(('data/board_meta.json',
+                                    f'missing build metadata for {board["name"]}'))
+                    else:
+                        for key in ('mcu', 'alt_mcu'):
+                            if entry.get(key) and entry[key] not in mcus:
+                                out.append(('data/board_meta.json',
+                                            f'{board["name"]}: {key}={entry[key]} is not a built MCU'))
     page = site.pages.get('support-platforms.html')
     if page is None:
         out.append(('support-platforms.html', 'the Boards page is not built'))
@@ -643,7 +664,7 @@ def fetch_status(url, timeout=25):
 def check_outside(site, status=fetch_status):
     urls = {}
     for name, page in site.pages.items():
-        for key, value, tag in page.links:
+        for key, value, tag, _ in page.links:
             if tag == 'a' and re.match(r'https?://', value):
                 urls.setdefault(value.split('#')[0], []).append(name)
     out = []

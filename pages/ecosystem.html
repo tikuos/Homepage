@@ -1,0 +1,108 @@
+<!--
+title: Ecosystem &amp; TikuSurface
+description: The TikuOS software ecosystem: TikuSurface graphical desktop, Stomme UI toolkit, TikuKits libraries, hardware drivers, TinyMCP, and related public repositories.
+menu: ecosystem
+accent: blue
+-->
+<section>
+  <h2>The TikuOS Ecosystem</h2>
+  <p>TikuOS itself is a modular operating system kernel and interactive runtime. Around it sits a family of focused open-source repositories — from networking and machine-learning kits to the TinyMCP agent protocol and the TikuSurface graphical desktop environment.</p>
+</section>
+
+<section id="tikusurface">
+  <h2>TikuSurface: A Local Desktop on a Microcontroller</h2>
+  <p>Shown on the <a href="index.html">Home</a> page, <a href="https://github.com/tikuos/tikuSurface">TikuSurface</a> is a local graphical desktop environment running directly on TikuOS touchscreen boards — including the <strong>ESP32-P4X-Function-EV-Board</strong>, <strong>ESP32-S31-Korvo-1</strong>, and <strong>Renesas EK-RA8P1</strong>. Rather than offloading UI rendering to a phone or browser, TikuSurface draws overlapping windows, desktop widgets, an on-screen keyboard, and interactive applications directly into the board's PSRAM framebuffer.</p>
+  <ul>
+    <li><strong>Built on TikuOS layers:</strong> TikuSurface runs on top of TikuOS's dual-core worker threads, VFS namespace, durable <code>/data</code> storage, and <a href="api-posix.html">POSIX compatibility layer</a>, leaving the core kernel unchanged.</li>
+    <li><strong>Stomme UI kit:</strong> Windows, buttons, menus, scrollable views, HTML document rendering, and touch gestures come from the companion <a href="https://github.com/tikuos/Stomme">Stomme</a> toolkit.</li>
+    <li><strong>Desktop widgets &amp; loadable <code>.tsp</code> apps:</strong> Core utilities such as a file browser, shell terminal, web viewer, news reader, clock, weather, and sticky notes run alongside separately packaged <code>.tsp</code> applications and widgets loaded from storage.</li>
+  </ul>
+  <div class="shots">
+    <figure>
+      <img src="images/tikusurface-desktop.png" width="800" height="480" alt="TikuSurface graphical desktop running locally on an ESP32-S31-Korvo-1 board">
+      <figcaption>TikuSurface desktop running locally on TikuOS on an ESP32-S31-Korvo-1 board.</figcaption>
+    </figure>
+    <figure>
+      <img src="images/tikuos-shell.png" width="1600" height="960" alt="TikuOS serial shell running on the ESP32-S31">
+      <figcaption>The same board simultaneously exposes the TikuOS shell and VFS namespace over serial and inside desktop windows.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>Core Companion Libraries</h2>
+  <p>These repositories plug directly into a TikuOS build when your board or application needs networking, silicon drivers, or AI agent integration:</p>
+  <div class="module-grid eco-grid">
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/tikukits">tikukits</a></h4>
+      <div class="module-path">tikukits/</div>
+      <p>Portable embedded C libraries for networking (IPv4, TCP, UDP, SLIP, TLS 1.3/1.2, HTTP/HTTPS, MQTT, CoAP), cryptography (AES, SHA, HMAC, P-256, X25519, RSA), codecs (JSON, CBOR, protobuf), data structures, linear algebra, machine learning, signal features, graphics, and sensors.</p>
+    </div>
+
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/drivers">drivers</a></h4>
+      <div class="module-path">drivers/ (git submodule)</div>
+      <p>Silicon drivers for Wi-Fi (CYW43439, ESP32-C5/C61/S31), Bluetooth (nRF54L, EM9305, ESP32), IEEE 802.15.4, audio codecs, and touch controllers. Included automatically when you clone TikuOS with <code>--recurse-submodules</code>.</p>
+    </div>
+
+    <div class="module-card">
+      <h4><a href="https://github.com/weiserlab/tinymcp">tinymcp</a></h4>
+      <div class="module-path">tinymcp/ · <a href="http://tinymcp.org">tinymcp.org</a></div>
+      <p>Embedded Model Context Protocol library and Python stdio-to-serial bridge powering <a href="agents.html">AI Agents &amp; MCP</a> on TikuOS boards.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Graphical Desktop, Tools &amp; Hardware Repositories</h2>
+  <p>Explore the rest of the public TikuOS repositories on GitHub:</p>
+  <div class="module-grid eco-grid">
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/tikuSurface">tikuSurface</a></h4>
+      <div class="module-path">github.com/tikuos/tikuSurface</div>
+      <p>The TikuSurface graphical desktop environment for touchscreen TikuOS boards, including window management, system settings, and desktop widget mode.</p>
+    </div>
+
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/Stomme">Stomme</a></h4>
+      <div class="module-path">github.com/tikuos/Stomme</div>
+      <p>C user-interface kit powering TikuSurface widgets, controls, dialogs, layout, and bounded-memory HTML/CSS document rendering.</p>
+    </div>
+
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/TikuDesktop">TikuDesktop</a></h4>
+      <div class="module-path">github.com/tikuos/TikuDesktop</div>
+      <p>Desktop shell and application environment built alongside Stomme and TikuSurface.</p>
+    </div>
+
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/TikuSurface-apps">TikuSurface-apps</a></h4>
+      <div class="module-path">github.com/tikuos/TikuSurface-apps</div>
+      <p>Standalone loadable <code>.tsp</code> applications packaged for TikuSurface.</p>
+    </div>
+
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/TikuSurface-widgets">TikuSurface-widgets</a></h4>
+      <div class="module-path">github.com/tikuos/TikuSurface-widgets</div>
+      <p>Optional loadable desktop widgets for TikuSurface, keeping core firmware images lean while letting users install extra widgets on demand.</p>
+    </div>
+
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/tikuConsole">tikuConsole</a></h4>
+      <div class="module-path">github.com/tikuos/tikuConsole</div>
+      <p>Host console companion tooling for interacting with TikuOS boards over serial and framed links.</p>
+    </div>
+
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/examples">examples</a></h4>
+      <div class="module-path">github.com/tikuos/examples</div>
+      <p>Standalone example applications demonstrating TikuOS processes, sensors, VFS nodes, and networking.</p>
+    </div>
+
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/hardware">hardware</a></h4>
+      <div class="module-path">github.com/tikuos/hardware</div>
+      <p>Open-source hardware repository for custom <a href="tiku-computers.html">Tiku Computers</a> boards as schematics and design files are released.</p>
+    </div>
+  </div>
+</section>

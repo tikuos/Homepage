@@ -1,0 +1,82 @@
+<!--
+title: POSIX Compatibility API
+description: POSIX files, directories, durable /data store hooks, pthreads, clocks, and opt-in application heap backed by TikuOS kernel primitives.
+menu: api-posix
+accent: emerald
+-->
+    <p class="crumb"><a href="api.html">API Reference</a> / POSIX Compatibility</p>
+    <div class="module-banner">Module · POSIX Compatibility</div>
+
+    <section>
+      <h2>POSIX Compatibility Library</h2>
+      <p>Enabled with <code>TIKU_POSIX_ENABLE=1</code>, <code>compat/posix/</code> answers standard C-library and POSIX calls — including <code>open</code>, <code>read</code>, <code>write</code>, <code>opendir</code>, <code>fsync</code>, <code>rename</code>, <code>clock_gettime</code>, and pthread primitives — directly from TikuOS's VFS, <code>/data</code> file store, system clocks, and preemptive worker threads.</p>
+      <p>Programs that keep their own C-library hooks (such as TikuSurface's filesystem multiplexer) can disable hook injection with <code>TIKU_POSIX_FILE_HOOKS=0</code> and call the <code>tiku_posix_*</code> functions directly. Every call executes safely from either the cooperative kernel or a worker thread (automatically bridging through <code>tiku_thread_call()</code> when needed). The core kernel itself includes nothing from <code>compat/posix/</code>.</p>
+      <p>Headers: <code>compat/posix/tiku_posix.h</code>, <code>compat/posix/tiku_posix_app_heap.h</code>.</p>
+    </section>
+
+    <section>
+      <h2>Limits &amp; Constants</h2>
+      <table class="api-table">
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>TIKU_POSIX_FD_BASE</code></td><td>3</td><td>First file descriptor number returned (0&ndash;2 remain standard streams).</td></tr>
+        <tr><td><code>TIKU_POSIX_FDS</code></td><td>8</td><td>Default maximum open VFS file descriptors across all callers.</td></tr>
+        <tr><td><code>TIKU_POSIX_DIRS</code></td><td>4</td><td>Default maximum simultaneous open directory streams.</td></tr>
+        <tr><td><code>TIKU_POSIX_READ_MAX</code></td><td>256</td><td>Maximum bytes returned per single VFS read call.</td></tr>
+        <tr><td><code>TIKU_POSIX_STORE_FDS</code></td><td>4</td><td>Default maximum simultaneous open descriptors under <code>/data/</code>.</td></tr>
+        <tr><td><code>TIKU_POSIX_STAGE_MAX</code></td><td>4096</td><td>Maximum staged write size per open <code>/data/</code> descriptor in bytes.</td></tr>
+        <tr><td><code>TIKU_POSIX_THREADS</code></td><td>2</td><td>Default number of concurrent POSIX thread slots (bounded by <code>TIKU_THREADS_MAX</code>).</td></tr>
+        <tr><td><code>TIKU_POSIX_MUTEXES</code></td><td>16</td><td>Maximum live mutex objects in the static table.</td></tr>
+        <tr><td><code>TIKU_POSIX_CONDS</code></td><td>8</td><td>Maximum live condition variable objects in the static table.</td></tr>
+        <tr><td><code>TIKU_POSIX_HEAP_MIN</code></td><td>4096</td><td>Minimum byte span accepted by <code>tiku_posix_heap_memory()</code>.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Files, Directories &amp; Durable Store</h2>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_posix_open(path, flags)</code></td><td>Opens an absolute VFS path for reading or writing (or a directory with <code>O_DIRECTORY</code>) and returns a descriptor or -1 with <code>errno</code> set.</td></tr>
+        <tr><td><code>tiku_posix_read(fd, buf, n)</code></td><td>Reads up to <code>n</code> bytes at the descriptor's current offset and advances it; reads change records line-by-line on <code>/sys/vfs/events</code>.</td></tr>
+        <tr><td><code>tiku_posix_write(fd, buf, n)</code></td><td>Writes bytes into a staged <code>/data/</code> file or commits a single value to a writable VFS node under the configured authority.</td></tr>
+        <tr><td><code>tiku_posix_lseek(fd, offset, whence)</code></td><td>Repositions a file descriptor's byte offset using <code>SEEK_SET</code> or <code>SEEK_CUR</code>.</td></tr>
+        <tr><td><code>tiku_posix_close(fd)</code></td><td>Closes descriptor <code>fd</code>, publishing any staged <code>/data/</code> writes before releasing the slot.</td></tr>
+        <tr><td><code>tiku_posix_fstat(fd, st)</code></td><td>Fills <code>st</code> with access mode bits and path-derived inode number for an open descriptor.</td></tr>
+        <tr><td><code>tiku_posix_stat(path, st)</code></td><td>Fills <code>st</code> with metadata for VFS path <code>path</code>.</td></tr>
+        <tr><td><code>tiku_posix_opendir(path)</code></td><td>Opens a directory stream over the children of <code>path</code>.</td></tr>
+        <tr><td><code>tiku_posix_readdir(dir)</code></td><td>Returns the next <code>struct dirent</code> child entry, or <code>NULL</code> at end-of-directory.</td></tr>
+        <tr><td><code>tiku_posix_rewinddir(dir)</code></td><td>Resets directory stream <code>dir</code> back to its first child.</td></tr>
+        <tr><td><code>tiku_posix_closedir(dir)</code></td><td>Closes directory stream <code>dir</code> and frees its slot.</td></tr>
+        <tr><td><code>tiku_posix_store_memory(base, bytes)</code></td><td>Supplies caller-owned RAM used for <code>/data/</code> write staging buffers.</td></tr>
+        <tr><td><code>tiku_posix_fsync(fd)</code></td><td>Publishes pending staged writes on a <code>/data/</code> descriptor durably to non-volatile memory.</td></tr>
+        <tr><td><code>tiku_posix_rename(from, to)</code></td><td>Atomically renames a file inside <code>/data/</code>, replacing an existing target if present.</td></tr>
+        <tr><td><code>tiku_posix_unlink(path)</code></td><td>Deletes a file from the <code>/data/</code> store.</td></tr>
+        <tr><td><code>tiku_posix_authority_set(cap)</code></td><td>Sets the <code>TIKU_VFS_CAP_*</code> capability bitmask under which POSIX writes execute and returns the previous mask.</td></tr>
+        <tr><td><code>tiku_posix_authority()</code></td><td>Returns the currently configured VFS capability mask.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Threads, Synchronization &amp; Application Heap</h2>
+      <p>Because TikuOS keeps the kernel heap-free, applications that use POSIX threads or <code>malloc</code> hand the library explicit memory spans carved from SRAM or PSRAM:</p>
+      <table class="api-table">
+        <tr><th>Function</th><th>Description</th></tr>
+        <tr><td><code>tiku_posix_thread_memory(base, bytes)</code></td><td>Supplies stack memory partitioned into <code>TIKU_POSIX_THREADS</code> aligned worker stacks.</td></tr>
+        <tr><td><code>tiku_posix_thread_create(id, stack, detached, fn, arg)</code></td><td>Starts <code>fn(arg)</code> on a kernel worker thread and stores its handle in <code>*id</code>.</td></tr>
+        <tr><td><code>tiku_posix_thread_join(id, result)</code></td><td>Waits for thread <code>id</code> to finish, stores its return value in <code>*result</code>, and frees its slot.</td></tr>
+        <tr><td><code>tiku_posix_thread_detach(id)</code></td><td>Marks thread <code>id</code> detached so its slot is reclaimed automatically on exit.</td></tr>
+        <tr><td><code>tiku_posix_thread_exit(result)</code></td><td>Ends the calling POSIX thread with return pointer <code>result</code>.</td></tr>
+        <tr><td><code>tiku_posix_mutex_init(h, type)</code></td><td>Initializes a mutex handle as normal, recursive, or error-checking.</td></tr>
+        <tr><td><code>tiku_posix_mutex_lock(h, try_only)</code></td><td>Acquires mutex <code>h</code>, blocking on a wait queue or returning <code>EBUSY</code> when <code>try_only</code> is non-zero.</td></tr>
+        <tr><td><code>tiku_posix_mutex_unlock(h)</code></td><td>Releases mutex <code>h</code> and wakes a waiting thread.</td></tr>
+        <tr><td><code>tiku_posix_cond_wait(ch, mh)</code></td><td>Atomically releases mutex <code>mh</code>, sleeps on condition <code>ch</code>, and re-acquires <code>mh</code> upon wakeup.</td></tr>
+        <tr><td><code>tiku_posix_cond_signal(h, all)</code></td><td>Wakes one waiter (or every waiter when <code>all</code> is non-zero) blocked on condition <code>h</code>.</td></tr>
+        <tr><td><code>tiku_posix_heap_memory(base, bytes)</code></td><td>Hands a bounded memory span to the C library's allocator when built with <code>TIKU_POSIX_HEAP=1</code>.</td></tr>
+        <tr><td><code>tiku_posix_heap_grow(increment)</code></td><td>Advances the heap break by <code>increment</code> bytes within the registered span, or returns <code>(void *)-1</code>.</td></tr>
+        <tr><td><code>tiku_posix_heap_use(used, limit, refused, largest)</code></td><td>Reports current heap bytes in use, total capacity, refused growth count, and largest refused request.</td></tr>
+        <tr><td><code>tiku_posix_app_heap_init(heap, storage, bytes)</code></td><td>Initializes a standalone per-application heap allocator over caller-provided storage (<code>tiku_posix_app_heap.h</code>).</td></tr>
+        <tr><td><code>tiku_posix_app_malloc(heap, bytes)</code></td><td>Allocates <code>bytes</code> from standalone application heap <code>heap</code>.</td></tr>
+        <tr><td><code>tiku_posix_app_calloc(heap, count, bytes)</code></td><td>Allocates zero-initialized memory for <code>count</code> elements from <code>heap</code>.</td></tr>
+        <tr><td><code>tiku_posix_app_realloc(heap, ptr, bytes)</code></td><td>Resizes an existing allocation inside <code>heap</code>.</td></tr>
+        <tr><td><code>tiku_posix_app_free(heap, ptr)</code></td><td>Returns a block previously allocated from <code>heap</code>.</td></tr>
+      </table>
+    </section>

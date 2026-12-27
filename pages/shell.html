@@ -1,0 +1,92 @@
+<!--
+title: Shell &amp; Filesystem
+description: Interactive 115-command shell, the /sys, /dev, /proc, and /data virtual filesystem, scheduled jobs, reactive rules, persistent aliases, and boot scripts.
+menu: shell
+accent: teal
+-->
+<section>
+  <h2>Using a Board: The TikuOS Shell</h2>
+  <p>TikuOS includes an interactive shell compiled in with <code>TIKU_SHELL_ENABLE=1</code>. Unlike ad-hoc debug menus that differ from board to board, the TikuOS shell runs as a kernel service over a pluggable I/O backend (serial UART, USB CDC, TCP Telnet, or a TikuSurface window) and gives you the same command line across every supported chip.</p>
+  <p>In TikuOS {{version}}, the shell ships with 115 built-in commands covering filesystem navigation, hardware I/O, process inspection, scheduled jobs, reactive rules, persistent boot scripts, wireless networking, NVM databases, and on-device BASIC. Hardware-specific commands compile in automatically only on boards that carry that capability.</p>
+</section>
+
+<section>
+  <h2>The Virtual Filesystem Namespace</h2>
+  <p>Every subsystem, peripheral, and persistent file lives under one directory tree assembled at boot by <code>tiku_boot_vfs_init()</code>. Reading a file queries live hardware or kernel state; writing a file configures it:</p>
+  <div class="table-scroll">
+    <table class="api-table">
+      <thead>
+        <tr><th>Root path</th><th>What lives here</th><th>Example nodes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>/sys</code></td><td>System policy, clocks, power, boot diagnostics, watchdog, drivers, jobs, rules, MCP state</td><td><code>/sys/cpu/freq</code>, <code>/sys/boot/reason</code>, <code>/sys/power/policy</code>, <code>/sys/drivers</code>, <code>/sys/mcp</code></td></tr>
+        <tr><td><code>/dev</code></td><td>Board peripherals and sensors exposed as readable or writable nodes</td><td><code>/dev/led0</code>, <code>/dev/adc</code>, <code>/dev/random</code>, <code>/dev/mic</code></td></tr>
+        <tr><td><code>/proc</code></td><td>Live cooperative processes, states, wake counts, and control hooks</td><td><code>/proc/0</code>, <code>/proc/list</code></td></tr>
+        <tr><td><code>/data</code></td><td>Power-safe persistent file store in FRAM, MRAM, RRAM, or flash for scripts, configs, and logs</td><td><code>/data/basic</code>, <code>/data/prompt.*</code>, user files and folders</td></tr>
+        <tr><td><code>/mailbox</code></td><td>Shared serial-FRAM file exchange between two processors on multi-processor boards</td><td><code>/mailbox/keep/*</code>, peer job files</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+<pre><code>tikuOS:/&gt; tree /sys
+tikuOS:/&gt; read /sys/cpu/freq
+tikuOS:/&gt; read /sys/boot/reason
+tikuOS:/&gt; write /dev/led0 1
+tikuOS:/&gt; toggle /dev/led0
+tikuOS:/&gt; df</code></pre>
+</section>
+
+<section>
+  <h2>Programmable Shell: Jobs, Rules &amp; Conditionals</h2>
+  <p>You can automate a board directly from the serial prompt without compiling C firmware. The shell supports recurring timers, one-shot delayed commands, event-driven rules triggered by VFS changes, conditionals, loops, and integer arithmetic:</p>
+
+  <h3>Scheduled jobs (<code>every</code>, <code>once</code>, <code>jobs</code>)</h3>
+<pre><code>tikuOS:/&gt; every 5 toggle /dev/led0
+tikuOS:/&gt; once 60 write /dev/led0 0
+tikuOS:/&gt; jobs</code></pre>
+
+  <h3>Reactive rules (<code>on</code>, <code>rules</code>) and live monitoring (<code>watch</code>)</h3>
+  <p>Because the virtual filesystem doubles as an event bus, rules bound to writable nodes fire immediately when a value changes — and sensor rules poll at a chosen cadence:</p>
+<pre><code>tikuOS:/&gt; on /dev/led0 == 1 echo "LED active"
+tikuOS:/&gt; rules
+tikuOS:/&gt; watch /sys/cpu/freq 2</code></pre>
+
+  <h3>Conditionals, loops, and arithmetic (<code>if</code>, <code>repeat</code>, <code>calc</code>)</h3>
+<pre><code>tikuOS:/&gt; if /dev/led0 == 0 write /dev/led0 1
+tikuOS:/&gt; repeat 3 toggle /dev/led0
+tikuOS:/&gt; calc 128 * 60</code></pre>
+</section>
+
+<section>
+  <h2>Persistent Aliases, History &amp; Boot Scripts</h2>
+  <p>Configuration you enter at the shell survives reboots and power cuts in non-volatile memory:</p>
+  <ul>
+    <li><strong>Aliases (<code>alias</code>, <code>unalias</code>):</strong> Save shorthand commands in NVM so they stay available across power cycles.</li>
+    <li><strong>Boot scripts (<code>init</code>):</strong> Register commands that run automatically during the shell's first pass at boot — for example, configuring CPU frequency, starting a recurring sensor rule, or launching a saved BASIC program.</li>
+    <li><strong>Command history (<code>history</code>):</strong> Recall previous commands kept in NVM or retained SRAM across resets.</li>
+  </ul>
+<pre><code>tikuOS:/&gt; alias blink "toggle /dev/led0"
+tikuOS:/&gt; blink
+tikuOS:/&gt; init add "every 2 toggle /dev/led0"
+tikuOS:/&gt; init list</code></pre>
+</section>
+
+<section>
+  <h2>Key Command Groups</h2>
+  <div class="table-scroll">
+    <table class="cmd-table">
+      <thead>
+        <tr><th>Category</th><th>Commands</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>System &amp; Power</td><td><code>help</code>, <code>info</code>, <code>free</code>, <code>freq</code>, <code>sleep</code>, <code>wake</code>, <code>power</code>, <code>layout</code>, <code>name</code>, <code>history</code>, <code>reboot</code></td></tr>
+        <tr><td>Filesystem &amp; Storage</td><td><code>ls</code>, <code>tree</code>, <code>cd</code>, <code>pwd</code>, <code>read</code>, <code>cat</code>, <code>write</code>, <code>toggle</code>, <code>watch</code>, <code>changed</code>, <code>rm</code>, <code>touch</code>, <code>mkdir</code>, <code>rmdir</code>, <code>df</code>, <code>mkfs</code>, <code>send</code>, <code>recv</code>, <code>fat</code>, <code>sd</code>, <code>db</code></td></tr>
+        <tr><td>Processes &amp; Automation</td><td><code>ps</code>, <code>start</code>, <code>kill</code>, <code>resume</code>, <code>queue</code>, <code>timer</code>, <code>every</code>, <code>once</code>, <code>jobs</code>, <code>on</code>, <code>rules</code>, <code>if</code>, <code>repeat</code>, <code>calc</code>, <code>alias</code>, <code>unalias</code>, <code>init</code></td></tr>
+        <tr><td>Hardware &amp; Buses</td><td><code>gpio</code>, <code>irq</code>, <code>adc</code>, <code>i2c</code>, <code>spi</code>, <code>htimer</code>, <code>fram</code>, <code>lcd</code>, <code>mic</code>, <code>trng</code>, <code>peek</code>, <code>poke</code></td></tr>
+        <tr><td>Networking &amp; Radios</td><td><code>wifi</code>, <code>bt</code>, <code>radio154</code>, <code>ip</code>, <code>ping</code>, <code>dns</code>, <code>ntp</code>, <code>mqtt</code>, <code>syslog</code>, <code>slip</code></td></tr>
+        <tr><td>BASIC, AI &amp; Peers</td><td><code>basic</code>, <code>mcp</code>, <code>ask</code>, <code>peer</code>, <code>mount</code>, <code>umount</code>, <code>mailbox</code>, <code>ipc</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Ready for loops, functions, JSON, and HTTPS on the device? Continue to the <a href="guide/index.html">BASIC Guide</a>, or wire your board to an AI assistant in <a href="agents.html">AI Agents &amp; MCP</a>.</p>
+</section>

@@ -1,0 +1,87 @@
+<!--
+title: BASIC: Extensions
+description: TikuOS BASIC Guide
+menu: guide-ext
+accent: slate
+-->
+<p class="crumb"><a href="index.html">BASIC Guide</a> / 9. Registered Extensions &amp; Native Modules</p>
+<section>
+  <h2>9. Registered Extensions &amp; Native Modules</h2>
+  <p class="lead">Board-initiated MCP ASK queries, Desktop GUI windowing statements, bundled math/string extensions, runtime-loadable native modules, and the C extension registry.</p>
+</section>
+
+<p class="page-toc"><strong>On this page</strong><a href="#ext-words">MCP, Desktop GUI, Kits &amp; Modules</a><a href="#c-ext-api">C Extension API</a></p>
+    <section id="ext-words">
+      <h2>Registered Extensions and Native Modules</h2>
+      
+    <article class="kw-entry" id="kw-ask">
+      <div class="kw-head">
+        <h3><code>ASK (MCP)</code></h3>
+        <a class="kw-anchor" href="#kw-ask" aria-label="Link to ASK (MCP)">#</a>
+      </div>
+      <p class="kw-syntax"><code>ASK q$, A$ [, seconds]</code></p>
+      <p>Registered by the on-board MCP server (<code>services/tinymcp/tiku_mcp_ask.c</code>). Writes question <code>q$</code> to <code>/sys/mcp/ask/question</code>, notifies subscribed MCP clients over HTTPS or console framing, and parks the running program via <code>tiku_basic_ext_wait()</code> without spinning. When an answer arrives, execution resumes with the reply in <code>A$</code>. If <code>seconds</code> expires first (<code>0</code> or omitted waits indefinitely) or a newer question supersedes it, <code>A$</code> stays <code>""</code>. Must execute as a standalone statement on the main line of a running program (not inside <code>IF-THEN</code>, <code>EVERY</code>, or direct mode).</p>
+      <pre><code>10 ASK &quot;ADC=&quot; + STR$(ADC(0)) + &quot;. Reboot? (yes/no)&quot;, A$, 60
+20 PRINT &quot;Reply: &quot;; A$</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-win">
+      <div class="kw-head">
+        <h3><code>WINOPEN / WINSHOW / WINWAIT / WINLIVE() / WINCLOSE</code></h3>
+        <a class="kw-anchor" href="#kw-win" aria-label="Link to WINOPEN / WINSHOW / WINWAIT / WINLIVE() / WINCLOSE">#</a>
+      </div>
+      <p class="kw-syntax"><code>WINOPEN title$
+WINSHOW label$
+WINWAIT
+WINLIVE()
+WINCLOSE</code></p>
+      <p>Registered by the TikuSurface GUI runner for window-hosted BASIC jobs. <code>WINOPEN</code> opens a <code>240&times;96</code> desktop window with <code>title$</code>; <code>WINSHOW</code> draws a button with <code>label$</code>; <code>WINWAIT</code> parks via <code>tiku_basic_ext_wait()</code> until the button is clicked or the window closes; <code>WINLIVE()</code> returns <code>1</code> while the window remains open and <code>0</code> after close; <code>WINCLOSE</code> closes it.</p>
+      <pre><code>10 WINOPEN &quot;Counter&quot;
+20 N = 0
+30 WHILE WINLIVE()
+40   WINSHOW &quot;Clicks: &quot; + STR$(N)
+50   WINWAIT
+60   N = N + 1
+70 WEND
+80 WINCLOSE</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-kits">
+      <div class="kw-head">
+        <h3><code>GCD / ISQRT / BITCNT / HEXPR / REV$ / ROMAN$</code></h3>
+        <a class="kw-anchor" href="#kw-kits" aria-label="Link to GCD / ISQRT / BITCNT / HEXPR / REV$ / ROMAN$">#</a>
+      </div>
+      <p class="kw-syntax"><code>GCD(a, b)   |   ISQRT(n)   |   BITCNT(n)
+HEXPR n [, width]
+REV$(s$)   |   ROMAN$(n)</code></p>
+      <p>Bundled native extensions registered through <code>basic/tiku_basic_ext_kits.inl</code> when <code>TIKU_BASIC_EXT_KITS</code> is nonzero. <code>GCD</code> returns the greatest common divisor of <code>|a|</code> and <code>|b|</code> (<code>GCD(0,0)=0</code>). <code>ISQRT</code> returns exact integer <code>floor(sqrt(n))</code> for <code>n &gt;= 0</code> (throws error code <code>4</code> on negative). <code>BITCNT</code> counts set bits in 32-bit <code>n</code>. <code>HEXPR</code> prints uppercase hex without a newline, zero-padded to <code>width</code> (<code>1..8</code>). <code>REV$</code> reverses <code>s$</code>, and <code>ROMAN$</code> converts <code>1..3999</code> to Roman numerals.</p>
+      <pre><code>10 PRINT GCD(48, 18), ISQRT(1000), BITCNT(0xAA)
+20 PRINT REV$(&quot;tiku&quot;), ROMAN$(2026)
+30 HEXPR 0x2A, 4 : PRINT</code></pre>
+      <pre><code>6       31      4
+ukit    MMXXVI
+002A</code></pre>
+    </article>
+    <article class="kw-entry" id="kw-modload">
+      <div class="kw-head">
+        <h3><code>MODLOAD / MODACT</code></h3>
+        <a class="kw-anchor" href="#kw-modload" aria-label="Link to MODLOAD / MODACT">#</a>
+      </div>
+      <p class="kw-syntax"><code>MODLOAD &quot;path&quot;   |   MODACT</code></p>
+      <p>Loads and runs compiled native C modules from <code>/data</code> when built with <code>TIKU_BASIC_MODULE_ENABLE=1</code> (<code>basic/tiku_basic_module.h</code>). Each module image carries magic <code>'TMOD'</code> and ABI version <code>1</code>, links at a fixed per-MCU slot (<code>hal/tiku_module_layout.h</code>) with zero firmware symbol imports, and calls OS and BASIC services through a jump table passed to its entry point. <code>MODLOAD</code> installs and runs a module from <code>/data</code>; <code>MODACT</code> re-runs the resident module.</p>
+      <pre><code>&gt; MODLOAD &quot;/data/mod_demo.bin&quot;
+&gt; MODACT</code></pre>
+    </article>
+    </section>
+    <section id="c-ext-api">
+      <h2>Registering Custom Words in C</h2>
+      <p>Any TikuOS service can extend Tiku BASIC through <code>basic/tiku_basic_ext.h</code> without modifying the core parser:</p>
+      <ul>
+        <li><code>tiku_basic_register_stmt(name, fn)</code> &mdash; register a new statement; use <code>tiku_basic_ext_wait()</code> to park non-blockingly when waiting on external events.</li>
+        <li><code>tiku_basic_register_fn(name, arity, fn)</code> &mdash; register a numeric function of arity <code>0..2</code>.</li>
+        <li><code>tiku_basic_register_strfn(name, fn)</code> &mdash; register a string-returning function whose name ends in <code>$</code>.</li>
+      </ul>
+    </section>
+
+    <div class="pager" aria-label="Chapter navigation">
+      <div><a href="repl-debug.html">&larr; 8. REPL, Storage &amp; Debug</a></div>
+      <div><a href="keywords.html">A–Z Keyword Index &rarr;</a></div>
+    </div>
