@@ -7,6 +7,10 @@ accent: indigo
 <section>
   <h2>MCP</h2>
   <p class="lead">TikuOS supports the <a href="http://tinymcp.org">Model Context Protocol (MCP)</a> natively, including in server mode. Built with <code>TIKU_MCP_ENABLE=1</code>, a platform serves MCP directly over its console line alongside your interactive shell, letting AI agents list files, read sensors, change configuration, and run BASIC programs.</p>
+  <figure class="demo-figure">
+    <img src="images/tiku-agent-consent.gif" width="956" height="499" alt="Split screen showing Claude Code querying memory usage and requesting a reboot over MCP on an ESP32-P4X, paused for owner approval via /sys/mcp/consent before restarting">
+    <figcaption>A live Claude Code session on an ESP32-P4X: reading process memory over MCP succeeds immediately, while rebooting pauses until the owner inspects <code>/sys/mcp/consent</code> and approves.</figcaption>
+  </figure>
 </section>
 
 <section>

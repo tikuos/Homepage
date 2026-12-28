@@ -8,6 +8,10 @@ accent: teal
   <h2>Shell</h2>
   <p class="lead">TikuOS includes a resident interactive shell (<code>TIKU_SHELL_ENABLE=1</code>) that runs over serial UART, USB CDC, TCP Telnet, or a TikuSurface terminal window. Every supported platform exposes the same command line and file namespace.</p>
   <p>Release {{version}} provides 115 commands spanning filesystem access, hardware I/O, process control, scheduled jobs, reactive rules, persistent boot scripts, networking, databases, and BASIC. Hardware-dependent commands compile in automatically on platforms that support them.</p>
+  <figure class="demo-figure demo-figure-compact">
+    <img src="images/tiku-shell-rules.gif" width="668" height="566" alt="ESP32-P4X USB serial console running tree /sys/cpu, read /sys/cpu/freq, a reactive on rule triggered by /sys/cpu/online, and a repeating every 3 job">
+    <figcaption>Live ESP32-P4X console: inspecting <code>/sys/cpu</code>, firing a reactive <code>on</code> rule when core count changes, and scheduling a recurring <code>every</code> job.</figcaption>
+  </figure>
 </section>
 
 <section>
