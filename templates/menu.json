@@ -20,6 +20,7 @@
       {"id": "guide-keywords", "href": "guide/keywords.html", "label": "A&ndash;Z Keywords"}
     ]},
     {"id": "agents", "href": "agents.html", "label": "MCP"},
+    {"id": "tikusurface", "href": "tikusurface.html", "label": "TikuSurface"},
     {"id": "ecosystem", "href": "ecosystem.html", "label": "Ecosystem"}
   ]},
   {"group": "Reference", "items": [

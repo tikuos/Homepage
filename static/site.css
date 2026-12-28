@@ -799,10 +799,21 @@ pre.console .sh-banner { color: #22d3ee; font-weight: 700; }
   border-radius: 3px;
   display: block;
 }
-.shots figcaption {
-  font-size: 0.82rem;
+.shots figcaption,
+.demo-figure figcaption {
+  font-size: 0.84rem;
   color: var(--muted);
-  margin-top: .5em;
+  margin-top: .55em;
+}
+.demo-figure {
+  margin: 0 0 1.75em;
+}
+.demo-figure img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  display: block;
 }
 
 /* BASIC Guide manual components */

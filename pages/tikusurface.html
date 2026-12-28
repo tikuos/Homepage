@@ -1,0 +1,66 @@
+<!--
+title: TikuSurface
+description: Local graphical desktop environment for TikuOS touch-panel platforms, with overlapping windows, interactive widgets, on-device BASIC, and loadable .tsp apps.
+menu: tikusurface
+accent: blue
+-->
+<section>
+  <h2>TikuSurface</h2>
+  <p class="lead">TikuSurface is a local graphical desktop environment running directly on TikuOS touch-panel platforms &mdash; including the <strong>ESP32-P4X-Function-EV-Board</strong>, <strong>ESP32-S31-Korvo-1</strong>, and <strong>Renesas EK-RA8P1</strong>. Windows, interactive widgets, an on-screen keyboard, and loadable <code>.tsp</code> apps render locally into the platform's framebuffer on top of TikuOS's dual-core worker threads, VFS, <code>/data</code> storage, and <a href="api-posix.html">POSIX</a> layer.</p>
+</section>
+
+<section>
+  <h2>Desktop and on-device BASIC</h2>
+  <p>The desktop pairs overlapping windows and a Deskbar launcher with TikuTracker file browsing, a syntax-highlighted editor, and direct Tiku BASIC execution &mdash; letting you browse files, edit code, and run programs straight on the screen with no host computer attached.</p>
+  <figure class="demo-figure">
+    <img src="images/tikusurface-desktop-run.gif" width="1024" height="600" alt="TikuSurface desktop browsing files in TikuTracker, opening squares.bas, and running the BASIC program locally">
+    <figcaption>Browsing files in TikuTracker, opening <code>squares.bas</code>, and running Tiku BASIC live on the desktop.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Widget mode</h2>
+  <p>Switch from Desktop to Widget mode for a dedicated multi-page widget canvas with magnetic snapping, a light/dark theme toggle, and persistent layout saved across reboots. Core utilities such as Sketchpad, World Clock, Pomodoro, Weather, News, Sticky Notes, and Web Page run alongside optional loadable <code>.tsp</code> widgets.</p>
+  <figure class="demo-figure">
+    <img src="images/tikusurface-widgets.gif" width="1024" height="600" alt="TikuSurface widget mode showing Sketchpad drawing, World Clock, and Pomodoro timer with snap and page switching">
+    <figcaption>Interactive Sketchpad, World Clock, and Pomodoro widgets arranged in Widget mode.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Connected widgets</h2>
+  <p>Widgets use TikuOS's networking and TLS stack to pull live data directly onto the platform &mdash; from weather and news feeds to real-time flight tracking over map tiles with altitude, route, and rain radar overlays.</p>
+  <figure class="demo-figure">
+    <img src="images/tikusurface-flights.gif" width="1024" height="600" alt="TikuSurface Flights widget showing nearby aircraft over Singapore with route, altitude, speed, zoom, and rain overlay">
+    <figcaption>Live Flights widget tracking nearby aircraft over map tiles with altitude, route details, and rain overlay.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Repositories</h2>
+  <div class="module-grid eco-grid">
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/tikuSurface">tikuSurface</a></h4>
+      <div class="module-path">github.com/tikuos/tikuSurface</div>
+      <p>Windowing desktop environment, Deskbar, system settings, and widget mode for touch-panel TikuOS platforms.</p>
+    </div>
+
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/Stomme">Stomme</a></h4>
+      <div class="module-path">github.com/tikuos/Stomme</div>
+      <p>C user-interface toolkit providing windows, controls, dialogs, layout, and bounded-memory HTML/CSS rendering.</p>
+    </div>
+
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/TikuSurface-apps">TikuSurface-apps</a></h4>
+      <div class="module-path">github.com/tikuos/TikuSurface-apps</div>
+      <p>Standalone loadable <code>.tsp</code> applications packaged for TikuSurface.</p>
+    </div>
+
+    <div class="module-card">
+      <h4><a href="https://github.com/tikuos/TikuSurface-widgets">TikuSurface-widgets</a></h4>
+      <div class="module-path">github.com/tikuos/TikuSurface-widgets</div>
+      <p>Optional loadable desktop widgets that install alongside the built-in core widgets.</p>
+    </div>
+  </div>
+</section>
