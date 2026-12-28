@@ -65,4 +65,8 @@ tikuOS:/&gt; ls /sys/mcp</code></pre>
     <li><strong>BASIC:</strong> Call <code>ASK q$, A$, 30</code>. The interpreter parks via <code>tiku_basic_ext_wait()</code> until an answer arrives at <code>/sys/mcp/ask/answer</code> or the timeout expires.</li>
     <li><strong>Unattended host:</strong> Run <code>tinymcp/bridge/attend.py</code> to answer incoming questions when no interactive agent session is open.</li>
   </ul>
+  <figure class="demo-figure">
+    <img src="images/tiku-agent-ask.gif" width="956" height="404" loading="lazy" alt="Split screen showing a BASIC program on an ESP32-P4X calling ASK to ask whether to park its second CPU core, Claude Code writing yes to /sys/mcp/ask/answer over MCP, and the board writing 1 to /sys/cpu/online">
+    <figcaption>A BASIC program on an ESP32-P4X calls <code>ASK</code> to ask whether to park its second core; Claude Code replies <code>yes</code> via <code>/sys/mcp/ask/answer</code>, and the board writes <code>1</code> to <code>/sys/cpu/online</code>.</figcaption>
+  </figure>
 </section>
