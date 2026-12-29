@@ -5,7 +5,7 @@
     {"id": "support-platforms", "href": "support-platforms.html", "label": "Boards"},
     {"id": "releases", "href": "releases.html", "label": "Releases"}
   ]},
-  {"group": "Platform", "items": [
+  {"group": "TikuOS", "items": [
     {"id": "shell", "href": "shell.html", "label": "Shell"},
     {"id": "guide", "href": "guide/index.html", "label": "BASIC", "children": [
       {"id": "guide-start", "href": "guide/getting-started.html", "label": "Getting Started"},
@@ -20,8 +20,10 @@
       {"id": "guide-keywords", "href": "guide/keywords.html", "label": "A&ndash;Z Keywords"}
     ]},
     {"id": "agents", "href": "agents.html", "label": "MCP"},
-    {"id": "tikusurface", "href": "tikusurface.html", "label": "TikuSurface"},
     {"id": "ecosystem", "href": "ecosystem.html", "label": "Ecosystem"}
+  ]},
+  {"group": "TikuSurface", "items": [
+    {"id": "tikusurface", "href": "tikusurface.html", "label": "Overview"}
   ]},
   {"group": "Reference", "items": [
     {"id": "architecture", "href": "architecture.html", "label": "Architecture"},
