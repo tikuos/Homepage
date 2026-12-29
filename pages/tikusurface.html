@@ -11,73 +11,65 @@ accent: blue
 
 <section>
   <h2>Desktop and on-device BASIC</h2>
-  <p>The desktop pairs overlapping windows and a Deskbar launcher with TikuTracker file browsing, a syntax-highlighted editor, and direct Tiku BASIC execution &mdash; letting you browse files, edit code, and run programs straight on the screen with no host computer attached.</p>
   <figure class="demo-figure">
     <img src="images/tikusurface-desktop-run.gif" width="1024" height="600" alt="TikuSurface desktop browsing files in TikuTracker, opening squares.bas, and running the BASIC program locally">
-    <figcaption>Browsing files in TikuTracker, opening <code>squares.bas</code>, and running Tiku BASIC live on the desktop.</figcaption>
+    <figcaption><strong>You do not need a host computer to browse files, edit code, or run programs on an embedded device.</strong> TikuSurface pairs overlapping windows and a Deskbar launcher with TikuTracker, a syntax-highlighted editor, and direct Tiku BASIC execution straight on the screen. In this capture, TikuTracker browses local files, opens <code>squares.bas</code>, and runs it live on the desktop.</figcaption>
   </figure>
 </section>
 
 <section>
   <h2>TikuBrowser</h2>
-  <p>TikuBrowser renders HTML and text pages over TikuOS's native HTTP and HTTPS (TLS 1.3 and 1.2) stack using Stomme's bounded-memory layout engine, loading live sites without a host proxy.</p>
   <figure class="demo-figure">
     <img src="images/tikusurface-browser.gif" width="1024" height="600" loading="lazy" alt="TikuBrowser on an ESP32-P4X opening https://tiku-os.org over TLS, scrolling the page, and following the link to shell.html">
-    <figcaption>TikuBrowser on an ESP32-P4X loading <code>https://tiku-os.org</code> over native HTTPS, scrolling, and following a link to the Shell page.</figcaption>
+    <figcaption><strong>A microcontroller with a display can fetch and render live web pages on its own, without a host proxy or a Linux stack.</strong> TikuBrowser fetches pages over TikuOS's native HTTP and HTTPS (TLS 1.3 and 1.2) stack and lays out HTML and CSS through Stomme's bounded-memory engine. In this capture, TikuBrowser runs natively on an ESP32-P4X, opens <code>https://tiku-os.org</code>, scrolls the page, and follows a link to the Shell documentation.</figcaption>
   </figure>
 </section>
 
 <section>
   <h2>Terminal</h2>
-  <p>A VT100 terminal window runs the TikuOS shell directly on the desktop. Because TikuSurface exposes its windows, package store, and active theme through the VFS under <code>/surface</code>, shell commands can inspect and reconfigure the live desktop.</p>
   <figure class="demo-figure">
     <img src="images/tikusurface-terminal.gif" width="1024" height="600" loading="lazy" alt="TikuSurface Terminal window running ps, ls /surface/windows, read /surface/package_store, and write /surface/theme dark to switch the desktop theme live">
-    <figcaption>Running <code>ps</code>, inspecting <code>/surface/windows</code> and <code>/surface/package_store</code>, and switching the desktop to dark mode with <code>write /surface/theme dark</code> on an ESP32-P4X.</figcaption>
+    <figcaption><strong>The graphical desktop is part of the same VFS namespace as the rest of TikuOS.</strong> A VT100 terminal window runs the interactive shell right on the desktop, while TikuSurface exposes its windows, package store, and active theme under <code>/surface</code>. In this capture on an ESP32-P4X, shell commands inspect running processes with <code>ps</code>, query <code>/surface/windows</code> and <code>/surface/package_store</code>, and switch the live desktop to dark mode with <code>write /surface/theme dark</code>.</figcaption>
   </figure>
 </section>
 
 <section>
   <h2>Loadable packages</h2>
-  <p>Applications and widgets ship as compact <code>.tsp</code> packages that install into persistent storage on a running platform and launch straight onto the desktop without recompiling or reflashing firmware.</p>
   <figure class="demo-figure">
     <img src="images/tikusurface-package.gif" width="1024" height="712" loading="lazy" alt="Installing the 8 KB pomodoro.tsp package live onto an ESP32-P4X and starting the Pomodoro timer on the TikuSurface desktop">
-    <figcaption>Installing an 8 KB <code>pomodoro.tsp</code> package live onto an ESP32-P4X and running it on the desktop without reflashing.</figcaption>
+    <figcaption><strong>Adding a new application or widget does not require recompiling or reflashing firmware.</strong> Apps and widgets ship as compact <code>.tsp</code> packages that install into persistent storage on a running platform and launch straight onto the desktop. In this capture, an 8 KB <code>pomodoro.tsp</code> package installs live onto an ESP32-P4X and starts running immediately.</figcaption>
   </figure>
 </section>
 
 <section>
   <h2>Widget mode</h2>
-  <p>Switch from Desktop to Widget mode for a dedicated multi-page widget canvas with magnetic snapping, a light/dark theme toggle, and persistent layout saved across reboots. Core utilities such as Sketchpad, World Clock, Pomodoro, Weather, News, Sticky Notes, and Web Page run alongside optional loadable <code>.tsp</code> widgets.</p>
   <figure class="demo-figure">
     <img src="images/tikusurface-widgets.gif" width="1024" height="600" loading="lazy" alt="TikuSurface widget mode showing Sketchpad drawing, World Clock, and Pomodoro timer with snap and page switching">
-    <figcaption>Interactive Sketchpad, World Clock, and Pomodoro widgets arranged in Widget mode.</figcaption>
+    <figcaption><strong>A touch-panel platform can serve as a dedicated, always-on glanceable surface rather than a windowing desktop.</strong> Widget mode switches to a multi-page widget canvas with magnetic snapping, light and dark themes, and layouts persisted across reboots. Core utilities such as Sketchpad, World Clock, Pomodoro, Weather, News, Sticky Notes, and Web Page run alongside optional <code>.tsp</code> widgets.</figcaption>
   </figure>
 </section>
 
 <section>
   <h2>Touch keyboard and snapping</h2>
-  <p>An on-screen touch keyboard handles text entry in sticky notes, the browser address bar, and the editor. Dragging a widget near another snaps its edges into alignment, and supported widgets toggle between compact and tall views.</p>
   <figure class="demo-figure">
     <img src="images/tikusurface-notes-snap.gif" width="1024" height="600" loading="lazy" alt="TikuSurface Widget mode typing a sticky note with the on-screen touch keyboard, snapping widgets together, and toggling the News widget size">
-    <figcaption>Typing a sticky note on the touch keyboard, snapping widgets against neighbors, and expanding the News widget (captured on the host build of TikuSurface for full frame rate).</figcaption>
+    <figcaption><strong>Typing notes, URLs, and code works directly on the screen without attaching a physical keyboard.</strong> An on-screen touch keyboard handles text entry across Sticky Notes, TikuBrowser, and the editor, while widgets snap magnetically into alignment and toggle between compact and tall views. In this capture (recorded on the host build of TikuSurface for full frame rate), a sticky note is typed on the touch keyboard, widgets snap against neighbors, and the News widget expands.</figcaption>
   </figure>
 </section>
 
 <section>
   <h2>Connected widgets</h2>
-  <p>Widgets use TikuOS's networking and TLS stack to pull live data directly onto the platform &mdash; from weather and news feeds to real-time flight tracking over map tiles with altitude, route, and rain radar overlays.</p>
   <figure class="demo-figure">
     <img src="images/tikusurface-flights.gif" width="1024" height="600" loading="lazy" alt="TikuSurface Flights widget showing nearby aircraft over Singapore with route, altitude, speed, zoom, and rain overlay">
-    <figcaption>Live Flights widget tracking nearby aircraft over map tiles with altitude, route details, and rain overlay.</figcaption>
+    <figcaption><strong>Widgets talk directly to the internet over TikuOS's native networking and TLS stack.</strong> From weather and RSS feeds to live aviation maps, widgets fetch remote data and render map tiles, routes, and overlays straight into the framebuffer. In this capture, the Flights widget tracks nearby aircraft with altitude, route details, zoom controls, and a rain radar overlay.</figcaption>
   </figure>
 </section>
 
 <section>
   <h2>Dark mode and TikuNews</h2>
-  <p>Toggle between light and dark themes across the entire desktop, Deskbar, and applications. Native networked apps such as <strong>TikuNews</strong> fetch RSS and Atom feeds with embedded photographs over TikuOS's TLS stack and render formatted articles locally.</p>
   <figure class="demo-figure">
     <img src="images/tikusurface-dark-news.gif" width="1024" height="600" loading="lazy" alt="TikuSurface in dark mode running TikuNews with NASA RSS articles and embedded photographs">
-    <figcaption>Dark mode across the desktop with TikuNews displaying live RSS articles and photographs.</figcaption>
+    <figcaption><strong>Theme changes propagate across the entire desktop, Deskbar, and native applications in one tap.</strong> Networked apps such as TikuNews pull RSS and Atom feeds over TLS, decode embedded photographs, and render formatted articles locally on the platform. In this capture, dark mode is active across the desktop while TikuNews displays live NASA RSS articles and photographs.</figcaption>
   </figure>
 </section>
 

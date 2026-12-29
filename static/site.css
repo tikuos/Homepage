@@ -191,7 +191,8 @@ main > section > ul > li,
 main > section > ol > li,
 .faq-a,
 .fact-list li span,
-.shots figcaption {
+.shots figcaption,
+.demo-figure figcaption {
   text-align: justify;
   hyphens: auto;
   -webkit-hyphens: auto;
@@ -805,7 +806,8 @@ pre.console .sh-banner { color: #22d3ee; font-weight: 700; }
   color: var(--muted);
   margin-top: .55em;
 }
-.shots figcaption strong {
+.shots figcaption strong,
+.demo-figure figcaption strong {
   color: var(--heading);
   font-weight: 650;
 }
