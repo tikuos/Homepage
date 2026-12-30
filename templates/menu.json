@@ -23,7 +23,8 @@
     {"id": "ecosystem", "href": "ecosystem.html", "label": "Ecosystem"}
   ]},
   {"group": "TikuSurface", "items": [
-    {"id": "tikusurface", "href": "tikusurface.html", "label": "Overview"}
+    {"id": "tikusurface", "href": "tikusurface.html", "label": "Overview"},
+    {"id": "tikusurface-widgets", "href": "tikusurface-widgets.html", "label": "Widgets"}
   ]},
   {"group": "Reference", "items": [
     {"id": "architecture", "href": "architecture.html", "label": "Architecture"},

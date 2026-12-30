@@ -1,0 +1,45 @@
+<!--
+title: TikuSurface Widgets
+description: Dedicated multi-page widget canvas for TikuSurface with magnetic snapping, persistent layouts, on-screen touch keyboard, and live connected widgets.
+menu: tikusurface-widgets
+accent: blue
+-->
+<section>
+  <h2>TikuSurface Widgets</h2>
+  <p class="lead">TikuSurface pairs its windowing desktop with a dedicated Widget mode &mdash; an always-on multi-page widget canvas with magnetic snapping, compact and tall widget views, light and dark themes, and layouts persisted across reboots. Built-in utilities run alongside optional loadable <code>.tsp</code> widgets from <a href="https://github.com/tikuos/TikuSurface-widgets">TikuSurface-widgets</a>.</p>
+</section>
+
+<section>
+  <h2>Widget mode</h2>
+  <figure class="demo-figure">
+    <img src="images/tikusurface-widgets.gif" width="1024" height="600" alt="TikuSurface widget mode showing Sketchpad drawing, World Clock, and Pomodoro timer with snap and page switching">
+    <figcaption><strong>A touch-panel platform can serve as a dedicated, always-on glanceable surface rather than a windowing desktop.</strong> Widget mode switches to a multi-page widget canvas with magnetic snapping, light and dark themes, and layouts persisted across reboots. Core utilities such as Sketchpad, World Clock, Pomodoro, Weather, News, Sticky Notes, and Web Page run alongside optional <code>.tsp</code> widgets.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Touch keyboard and snapping</h2>
+  <figure class="demo-figure">
+    <img src="images/tikusurface-notes-snap.gif" width="1024" height="600" loading="lazy" alt="TikuSurface Widget mode typing a sticky note with the on-screen touch keyboard, snapping widgets together, and toggling the News widget size">
+    <figcaption><strong>Typing notes, URLs, and code works directly on the screen without attaching a physical keyboard.</strong> An on-screen touch keyboard handles text entry across Sticky Notes, TikuBrowser, and the editor, while widgets snap magnetically into alignment and toggle between compact and tall views. In this capture (recorded on the host build of TikuSurface for full frame rate), a sticky note is typed on the touch keyboard, widgets snap against neighbors, and the News widget expands.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Connected widgets</h2>
+  <figure class="demo-figure">
+    <img src="images/tikusurface-flights.gif" width="1024" height="600" loading="lazy" alt="TikuSurface Flights widget showing nearby aircraft over Singapore with route, altitude, speed, zoom, and rain overlay">
+    <figcaption><strong>Widgets talk directly to the internet over TikuOS's native networking and TLS stack.</strong> From weather and RSS feeds to live aviation maps, widgets fetch remote data and render map tiles, routes, and overlays straight into the framebuffer. In this capture, the Flights widget tracks nearby aircraft with altitude, route details, zoom controls, and a rain radar overlay.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>What widgets provide</h2>
+  <ul class="fact-list">
+    <li><strong>Built-in utilities</strong><span>Core widgets ship ready to place on the canvas, including Sketchpad, World Clock, Pomodoro, Sticky Notes, Weather, News, and Web Page.</span></li>
+    <li><strong>Live network data</strong><span>Connected widgets pull RSS feeds, weather forecasts, map tiles, flight telemetry, and rain radar overlays directly over TikuOS's IPv4 and TLS stack.</span></li>
+    <li><strong>Magnetic layout</strong><span>Drag widgets near one another to snap edges into alignment, arrange widgets across multiple pages, and switch supported widgets between compact and tall views.</span></li>
+    <li><strong>Persistent sessions</strong><span>Active widgets, page assignments, positions, and theme preferences save to persistent storage and restore automatically on the next boot.</span></li>
+    <li><strong>Loadable packages</strong><span>Install additional <code>.tsp</code> widgets from <a href="https://github.com/tikuos/TikuSurface-widgets">TikuSurface-widgets</a> onto a running platform without recompiling or reflashing firmware.</span></li>
+  </ul>
+</section>

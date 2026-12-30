@@ -6,7 +6,7 @@ accent: blue
 -->
 <section>
   <h2>TikuSurface</h2>
-  <p class="lead">TikuSurface is a local graphical desktop environment running directly on TikuOS touch-panel platforms &mdash; including the <strong>ESP32-P4X-Function-EV-Board</strong>, <strong>ESP32-S31-Korvo-1</strong>, and <strong>Renesas EK-RA8P1</strong>. Windows, interactive widgets, an on-screen keyboard, and loadable <code>.tsp</code> apps render locally into the platform's framebuffer on top of TikuOS's dual-core worker threads, VFS, <code>/data</code> storage, and <a href="api-posix.html">POSIX</a> layer.</p>
+  <p class="lead">TikuSurface is a local graphical desktop environment running directly on TikuOS touch-panel platforms &mdash; including the <strong>ESP32-P4X-Function-EV-Board</strong>, <strong>ESP32-S31-Korvo-1</strong>, and <strong>Renesas EK-RA8P1</strong>. Windows, interactive <a href="tikusurface-widgets.html">widgets</a>, an on-screen keyboard, and loadable <code>.tsp</code> apps render locally into the platform's framebuffer on top of TikuOS's dual-core worker threads, VFS, <code>/data</code> storage, and <a href="api-posix.html">POSIX</a> layer.</p>
 </section>
 
 <section>
@@ -38,30 +38,6 @@ accent: blue
   <figure class="demo-figure">
     <img src="images/tikusurface-package.gif" width="1024" height="712" loading="lazy" alt="Installing the 8 KB pomodoro.tsp package live onto an ESP32-P4X and starting the Pomodoro timer on the TikuSurface desktop">
     <figcaption><strong>Adding a new application or widget does not require recompiling or reflashing firmware.</strong> Apps and widgets ship as compact <code>.tsp</code> packages that install into persistent storage on a running platform and launch straight onto the desktop. In this capture, an 8 KB <code>pomodoro.tsp</code> package installs live onto an ESP32-P4X and starts running immediately.</figcaption>
-  </figure>
-</section>
-
-<section>
-  <h2>Widget mode</h2>
-  <figure class="demo-figure">
-    <img src="images/tikusurface-widgets.gif" width="1024" height="600" loading="lazy" alt="TikuSurface widget mode showing Sketchpad drawing, World Clock, and Pomodoro timer with snap and page switching">
-    <figcaption><strong>A touch-panel platform can serve as a dedicated, always-on glanceable surface rather than a windowing desktop.</strong> Widget mode switches to a multi-page widget canvas with magnetic snapping, light and dark themes, and layouts persisted across reboots. Core utilities such as Sketchpad, World Clock, Pomodoro, Weather, News, Sticky Notes, and Web Page run alongside optional <code>.tsp</code> widgets.</figcaption>
-  </figure>
-</section>
-
-<section>
-  <h2>Touch keyboard and snapping</h2>
-  <figure class="demo-figure">
-    <img src="images/tikusurface-notes-snap.gif" width="1024" height="600" loading="lazy" alt="TikuSurface Widget mode typing a sticky note with the on-screen touch keyboard, snapping widgets together, and toggling the News widget size">
-    <figcaption><strong>Typing notes, URLs, and code works directly on the screen without attaching a physical keyboard.</strong> An on-screen touch keyboard handles text entry across Sticky Notes, TikuBrowser, and the editor, while widgets snap magnetically into alignment and toggle between compact and tall views. In this capture (recorded on the host build of TikuSurface for full frame rate), a sticky note is typed on the touch keyboard, widgets snap against neighbors, and the News widget expands.</figcaption>
-  </figure>
-</section>
-
-<section>
-  <h2>Connected widgets</h2>
-  <figure class="demo-figure">
-    <img src="images/tikusurface-flights.gif" width="1024" height="600" loading="lazy" alt="TikuSurface Flights widget showing nearby aircraft over Singapore with route, altitude, speed, zoom, and rain overlay">
-    <figcaption><strong>Widgets talk directly to the internet over TikuOS's native networking and TLS stack.</strong> From weather and RSS feeds to live aviation maps, widgets fetch remote data and render map tiles, routes, and overlays straight into the framebuffer. In this capture, the Flights widget tracks nearby aircraft with altitude, route details, zoom controls, and a rain radar overlay.</figcaption>
   </figure>
 </section>
 
